@@ -789,3 +789,207 @@
   background: rgba(34, 211, 238, 0.12);
   color: #a5f3fc;
 }
+
+/* Interactive Step-by-Step Tutorial Overlay */
+.tut-card {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + var(--safe-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: rgba(7, 11, 19, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.72);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78), var(--shadow-glow-cyan);
+  backdrop-filter: blur(8px);
+}
+
+.tut-card.is-done {
+  border-color: var(--accent-green);
+}
+
+.tut-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tut-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.2);
+  color: var(--accent-cyan);
+  white-space: nowrap;
+}
+
+.tut-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.tut-head-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.tut-head-btns button {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tut-goal-box {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fde68a;
+  font-size: 12px;
+}
+
+.tut-goal-box.is-done {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: var(--accent-green);
+  color: #a7f3d0;
+}
+
+.tut-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.tut-section p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.tut-section ul {
+  margin: 0;
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  padding-left: 0;
+}
+
+.tut-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+}
+
+.tut-watch {
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.8);
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+.tut-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.tut-footer-left {
+  display: flex;
+  gap: 5px;
+}
+
+.tut-footer button {
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tut-footer button.is-cyan,
+.tut-mini-actions button.is-cyan {
+  border-color: rgba(34, 211, 238, 0.6);
+  background: rgba(34, 211, 238, 0.15);
+  color: #a5f3fc;
+}
+
+.tut-footer button.is-primary,
+.tut-mini-actions button.is-primary {
+  background: linear-gradient(90deg, #0891b2, #06b6d4);
+  border-color: var(--accent-cyan);
+  color: #031018;
+  font-weight: 800;
+}
+
+/* Mini bar mode when collapsed so user can tap the map/buttons */
+.tut-mini-bar {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  top: calc(48px + var(--safe-top));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(7, 11, 19, 0.94);
+  border: 1px solid rgba(34, 211, 238, 0.68);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+.tut-mini-bar.is-done {
+  border-color: var(--accent-green);
+}
+
+.tut-mini-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tut-mini-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tut-mini-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tut-mini-actions button {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (orientation: portrait) and (max-width: 1023px) {
+  .tut-mini-bar {
+    top: calc(82px + var(--safe-top));
+  }
+}

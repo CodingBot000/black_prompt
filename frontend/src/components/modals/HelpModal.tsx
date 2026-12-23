@@ -5,6 +5,7 @@ import { Modal } from "../common/Modal";
 interface HelpModalProps {
   ui: UiState;
   onClose: () => void;
+  onStartTutorial: () => void;
   onOpenGuide: () => void;
   onToggleGuideBanner: () => void;
   onSave: () => void;
@@ -17,6 +18,7 @@ interface HelpModalProps {
 export function HelpModal({
   ui,
   onClose,
+  onStartTutorial,
   onOpenGuide,
   onToggleGuideBanner,
   onSave,
@@ -31,6 +33,9 @@ export function HelpModal({
       <p className="modal-safety">{t("ui.help.safety", {}, ui.locale)}</p>
 
       <div className="menu-grid">
+        <button type="button" onClick={onStartTutorial}>
+          처음부터 튜토리얼 다시 보기
+        </button>
         <button type="button" onClick={onOpenGuide}>
           {t("guide.openFull", {}, ui.locale)}
         </button>

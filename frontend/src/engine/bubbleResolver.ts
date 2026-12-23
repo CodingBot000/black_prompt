@@ -109,6 +109,26 @@ export function tickBubbles(game: GameState, deltaMs: number): GameState {
   return next;
 }
 
+export function spawnTutorialCreditsBubble(game: GameState): GameState {
+  if (game.bubbles.some((b) => b.kind === "credits")) return game;
+  const regionId = game.startRegionId;
+  const def = regionById[regionId];
+  const bubble: ActiveBubble = {
+    id: `tut_bubble_${game.calendar.dayIndex}_${game.bubbles.length}`,
+    kind: "credits",
+    regionId,
+    x: clamp(def.mapPosition.x + 11, 14, 86),
+    y: clamp(def.mapPosition.y - 11, 18, 82),
+    value: 50,
+    remainingMs: 60000,
+    totalMs: 60000,
+  };
+  return {
+    ...game,
+    bubbles: [...game.bubbles, bubble],
+  };
+}
+
 export function claimBubble(game: GameState, bubbleId: string): ResolverResult {
   const target = game.bubbles.find((b) => b.id === bubbleId);
   if (!target) return { state: game, success: false };

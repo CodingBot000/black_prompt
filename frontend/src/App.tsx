@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ToastStack } from "./components/common/ToastStack";
-import { TempGuideBanner } from "./components/guide/TempGuideBanner";
+import { TutorialOverlay } from "./components/guide/TutorialOverlay";
 import { TopHudBar } from "./components/hud/TopHudBar";
 import { NetworkMap } from "./components/map/NetworkMap";
 import { EndingModal } from "./components/modals/EndingModal";
@@ -14,11 +14,8 @@ import { EventLogPanel } from "./components/panels/EventLogPanel";
 import { GlobalStatusPanel } from "./components/panels/GlobalStatusPanel";
 import { HardwarePanel } from "./components/panels/HardwarePanel";
 import { NodeDetailPanel } from "./components/panels/NodeDetailPanel";
-import {
-  getActiveGuideStepIndex,
-  guideSteps,
-  TEMP_GUIDE_ENABLED,
-} from "./data/guideSteps";
+import type { GuideHighlightTarget } from "./data/guideSteps";
+import { tutorialSteps } from "./data/tutorialSteps";
 import type { RegionId, SideTab } from "./engine/types";
 import { t } from "./locales/i18n";
 import { useGameController } from "./state/useGameController";
@@ -97,15 +94,18 @@ export function App() {
     controller.openModal("heist");
   };
 
-  const activeGuideIdx = getActiveGuideStepIndex({
-    game,
-    hasSelectedNode: controller.guideProgress.hasSelectedNode,
-    hasClaimedBubble: controller.guideProgress.hasClaimedBubble,
-    hasBreached: controller.guideProgress.hasBreached,
-  });
-  const activeGuideStep = activeGuideIdx >= 0 ? guideSteps[activeGuideIdx] : null;
-  const guideHighlight =
-    TEMP_GUIDE_ENABLED && ui.showGuideBanner && activeGuideStep ? activeGuideStep.highlight : null;
+  const activeTutorialStep = controller.tutorial.active
+    ? tutorialSteps[controller.tutorial.stepIndex]
+    : null;
+  const guideHighlight: GuideHighlightTarget =
+    activeTutorialStep?.highlight === "tab:market" ||
+    activeTutorialStep?.highlight === "tab:hardware" ||
+    activeTutorialStep?.highlight === "op:breach" ||
+    activeTutorialStep?.highlight === "op:heist" ||
+    activeTutorialStep?.highlight === "op:dump" ||
+    activeTutorialStep?.highlight === "map:bubble"
+      ? activeTutorialStep.highlight
+      : null;
 
   return (
     <div className="app-shell">
@@ -134,13 +134,17 @@ export function App() {
             {ui.drawerOpen ? t("ui.close", {}, ui.locale) : t(`tab.${ui.activeTab}`, {}, ui.locale)}
           </button>
 
-          {TEMP_GUIDE_ENABLED && ui.showGuideBanner && activeGuideStep && ui.activeModal === null ? (
-            <TempGuideBanner
-              step={activeGuideStep}
-              completedCount={activeGuideIdx}
-              locale={ui.locale}
-              onOpenFullGuide={() => controller.openModal("guide")}
-              onDismiss={controller.toggleGuideBanner}
+          {controller.tutorial.active && ui.activeModal === null ? (
+            <TutorialOverlay
+              stepIndex={controller.tutorial.stepIndex}
+              expanded={controller.tutorial.expanded}
+              stepCompleted={controller.isTutorialStepDone}
+              onToggleExpand={controller.toggleTutorialExpanded}
+              onPrev={controller.prevTutorialStep}
+              onNext={controller.nextTutorialStep}
+              onJumpTab={controller.jumpTutorialTab}
+              onFinish={controller.finishTutorial}
+              onSkip={controller.finishTutorial}
             />
           ) : null}
         </div>
@@ -231,6 +235,7 @@ export function App() {
         <HelpModal
           ui={ui}
           onClose={controller.closeModal}
+          onStartTutorial={controller.startTutorial}
           onOpenGuide={() => controller.openModal("guide")}
           onToggleGuideBanner={controller.toggleGuideBanner}
           onSave={controller.handleSave}

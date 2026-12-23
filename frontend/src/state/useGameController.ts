@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { executeBreach, executeDump, executeFalseFlag, executeHeist } from "../engine/actionResolver";
-import { claimBubble, tickBubbles } from "../engine/bubbleResolver";
+import { claimBubble, spawnTutorialCreditsBubble, tickBubbles } from "../engine/bubbleResolver";
+import { tutorialSteps } from "../data/tutorialSteps";
 import { createInitialGame } from "../engine/createInitialGame";
 import { resolveEventChoice } from "../engine/eventResolver";
 import { buyModel, toggleEquipModel, toggleOverclock, upgradeHardware } from "../engine/marketResolver";
@@ -47,6 +48,11 @@ export function useGameController() {
     hasSelectedNode: false,
     hasClaimedBubble: false,
     hasBreached: false,
+  });
+  const [tutorial, setTutorial] = useState({
+    active: false,
+    stepIndex: 0,
+    expanded: true,
   });
 
   const { playSound } = useAudioFeedback(ui.muted);
@@ -125,6 +131,16 @@ export function useGameController() {
       });
       setGame(fresh);
       saveGameState(fresh);
+      setGuideProgress({
+        hasSelectedNode: false,
+        hasClaimedBubble: false,
+        hasBreached: false,
+      });
+      setTutorial({
+        active: true,
+        stepIndex: 0,
+        expanded: true,
+      });
       setUi((prev) => ({
         ...prev,
         selectedRegionId: startRegionId,
@@ -268,11 +284,85 @@ export function useGameController() {
     setUi((prev) => ({ ...prev, showGuideBanner: !prev.showGuideBanner }));
   }, []);
 
+  const startTutorial = useCallback(() => {
+    setGuideProgress({
+      hasSelectedNode: false,
+      hasClaimedBubble: false,
+      hasBreached: false,
+    });
+    setTutorial({
+      active: true,
+      stepIndex: 0,
+      expanded: true,
+    });
+    setUi((prev) => ({ ...prev, activeModal: null }));
+  }, []);
+
+  const goToTutorialStep = useCallback((nextIndex: number) => {
+    const clamped = Math.max(0, Math.min(tutorialSteps.length - 1, nextIndex));
+    const step = tutorialSteps[clamped];
+    if (step?.id === "claim_bubble") {
+      setGame((prev) => spawnTutorialCreditsBubble(prev));
+    }
+    setTutorial((prev) => ({
+      ...prev,
+      stepIndex: clamped,
+      expanded: true,
+    }));
+    if (step?.recommendedTab) {
+      setUi((prev) => ({
+        ...prev,
+        activeTab: step.recommendedTab!,
+      }));
+    }
+  }, []);
+
+  const nextTutorialStep = useCallback(() => {
+    goToTutorialStep(tutorial.stepIndex + 1);
+  }, [goToTutorialStep, tutorial.stepIndex]);
+
+  const prevTutorialStep = useCallback(() => {
+    goToTutorialStep(tutorial.stepIndex - 1);
+  }, [goToTutorialStep, tutorial.stepIndex]);
+
+  const toggleTutorialExpanded = useCallback(() => {
+    setTutorial((prev) => ({ ...prev, expanded: !prev.expanded }));
+  }, []);
+
+  const finishTutorial = useCallback(() => {
+    setTutorial((prev) => ({ ...prev, active: false }));
+    pushToast("튜토리얼 완료! 자유롭게 플레이하세요.", "success");
+  }, [pushToast]);
+
+  const jumpTutorialTab = useCallback((tab: SideTab) => {
+    setUi((prev) => ({ ...prev, activeTab: tab, drawerOpen: true }));
+    setTutorial((prev) => ({ ...prev, expanded: false }));
+  }, []);
+
+  const currentTutorialStep = tutorialSteps[tutorial.stepIndex];
+  const isTutorialStepDone = Boolean(
+    currentTutorialStep &&
+      ((currentTutorialStep.id === "select_node" && guideProgress.hasSelectedNode) ||
+        (currentTutorialStep.id === "claim_bubble" && guideProgress.hasClaimedBubble) ||
+        (currentTutorialStep.id === "breach" && guideProgress.hasBreached) ||
+        (currentTutorialStep.id === "heist" && game.global.totalHeists >= 1) ||
+        (currentTutorialStep.id === "blackmarket" && game.models.ownedModelIds.length >= 1) ||
+        (currentTutorialStep.id === "hardware" && ui.activeTab === "hardware")),
+  );
+
   return {
     game,
     ui: uiWithEffectiveModal,
     toasts,
     guideProgress,
+    tutorial,
+    isTutorialStepDone,
+    startTutorial,
+    nextTutorialStep,
+    prevTutorialStep,
+    toggleTutorialExpanded,
+    finishTutorial,
+    jumpTutorialTab,
     openModal,
     closeModal,
     startNewGame,
