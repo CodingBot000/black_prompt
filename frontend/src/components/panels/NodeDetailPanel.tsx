@@ -1,3 +1,4 @@
+import type { GuideHighlightTarget } from "../../data/guideSteps";
 import { operationById } from "../../data/operations";
 import { regionById } from "../../data/regions";
 import { canReachRegion } from "../../engine/selectors";
@@ -9,6 +10,7 @@ interface NodeDetailPanelProps {
   game: GameState;
   regionId: RegionId | null;
   locale: LocaleCode;
+  guideHighlight?: GuideHighlightTarget;
   onBreach: (regionId: RegionId) => void;
   onOpenHeist: (regionId: RegionId) => void;
   onFalseFlag: (regionId: RegionId) => void;
@@ -19,6 +21,7 @@ export function NodeDetailPanel({
   game,
   regionId,
   locale,
+  guideHighlight,
   onBreach,
   onOpenHeist,
   onFalseFlag,
@@ -99,7 +102,7 @@ export function NodeDetailPanel({
       <div className="ops-grid">
         <button
           type="button"
-          className="op-btn tone-cyan"
+          className={`op-btn tone-cyan ${guideHighlight === "op:breach" ? "is-guide-target" : ""}`}
           disabled={!canBreach}
           onClick={() => onBreach(regionId)}
         >
@@ -115,7 +118,7 @@ export function NodeDetailPanel({
 
         <button
           type="button"
-          className="op-btn tone-amber"
+          className={`op-btn tone-amber ${guideHighlight === "op:heist" ? "is-guide-target" : ""}`}
           disabled={!canHeist}
           onClick={() => onOpenHeist(regionId)}
         >

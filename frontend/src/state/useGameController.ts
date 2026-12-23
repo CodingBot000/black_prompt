@@ -31,6 +31,7 @@ function createInitialUi(startRegionId: RegionId, showNewGameModal: boolean): Ui
     wasRunningBeforeModal: false,
     speed: 1,
     muted: false,
+    showGuideBanner: true,
     locale: "ko",
   };
 }
@@ -42,6 +43,11 @@ export function useGameController() {
     return createInitialUi(saved ? saved.startRegionId : "gs_mobilecloud", !saved);
   });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [guideProgress, setGuideProgress] = useState({
+    hasSelectedNode: false,
+    hasClaimedBubble: false,
+    hasBreached: false,
+  });
 
   const { playSound } = useAudioFeedback(ui.muted);
 
@@ -135,6 +141,7 @@ export function useGameController() {
   );
 
   const selectRegion = useCallback((regionId: RegionId) => {
+    setGuideProgress((prev) => (prev.hasSelectedNode ? prev : { ...prev, hasSelectedNode: true }));
     setUi((prev) => ({
       ...prev,
       selectedRegionId: regionId,
@@ -152,12 +159,24 @@ export function useGameController() {
   }, []);
 
   const handleClaimBubble = useCallback(
-    (bubbleId: string) => applyResult(claimBubble(game, bubbleId)),
+    (bubbleId: string) => {
+      const ok = applyResult(claimBubble(game, bubbleId));
+      if (ok) {
+        setGuideProgress((prev) => (prev.hasClaimedBubble ? prev : { ...prev, hasClaimedBubble: true }));
+      }
+      return ok;
+    },
     [game, applyResult],
   );
 
   const handleBreach = useCallback(
-    (regionId: RegionId) => applyResult(executeBreach(game, regionId)),
+    (regionId: RegionId) => {
+      const ok = applyResult(executeBreach(game, regionId));
+      if (ok) {
+        setGuideProgress((prev) => (prev.hasBreached ? prev : { ...prev, hasBreached: true }));
+      }
+      return ok;
+    },
     [game, applyResult],
   );
 
@@ -245,10 +264,15 @@ export function useGameController() {
     setUi((prev) => ({ ...prev, autoResumeAfterModal: !prev.autoResumeAfterModal }));
   }, []);
 
+  const toggleGuideBanner = useCallback(() => {
+    setUi((prev) => ({ ...prev, showGuideBanner: !prev.showGuideBanner }));
+  }, []);
+
   return {
     game,
     ui: uiWithEffectiveModal,
     toasts,
+    guideProgress,
     openModal,
     closeModal,
     startNewGame,
@@ -259,6 +283,7 @@ export function useGameController() {
     toggleSpeed,
     toggleMuted,
     toggleAutoResume,
+    toggleGuideBanner,
     tickDay,
     tickBubbleTime,
     handleClaimBubble,

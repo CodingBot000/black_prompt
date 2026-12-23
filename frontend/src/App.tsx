@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { ToastStack } from "./components/common/ToastStack";
+import { TempGuideBanner } from "./components/guide/TempGuideBanner";
 import { TopHudBar } from "./components/hud/TopHudBar";
 import { NetworkMap } from "./components/map/NetworkMap";
 import { EndingModal } from "./components/modals/EndingModal";
 import { EventChoiceModal } from "./components/modals/EventChoiceModal";
+import { GuideModal } from "./components/modals/GuideModal";
 import { HeistModal } from "./components/modals/HeistModal";
 import { HelpModal } from "./components/modals/HelpModal";
 import { NewGameModal } from "./components/modals/NewGameModal";
@@ -12,6 +14,11 @@ import { EventLogPanel } from "./components/panels/EventLogPanel";
 import { GlobalStatusPanel } from "./components/panels/GlobalStatusPanel";
 import { HardwarePanel } from "./components/panels/HardwarePanel";
 import { NodeDetailPanel } from "./components/panels/NodeDetailPanel";
+import {
+  getActiveGuideStepIndex,
+  guideSteps,
+  TEMP_GUIDE_ENABLED,
+} from "./data/guideSteps";
 import type { RegionId, SideTab } from "./engine/types";
 import { t } from "./locales/i18n";
 import { useGameController } from "./state/useGameController";
@@ -90,6 +97,16 @@ export function App() {
     controller.openModal("heist");
   };
 
+  const activeGuideIdx = getActiveGuideStepIndex({
+    game,
+    hasSelectedNode: controller.guideProgress.hasSelectedNode,
+    hasClaimedBubble: controller.guideProgress.hasClaimedBubble,
+    hasBreached: controller.guideProgress.hasBreached,
+  });
+  const activeGuideStep = activeGuideIdx >= 0 ? guideSteps[activeGuideIdx] : null;
+  const guideHighlight =
+    TEMP_GUIDE_ENABLED && ui.showGuideBanner && activeGuideStep ? activeGuideStep.highlight : null;
+
   return (
     <div className="app-shell">
       <TopHudBar
@@ -116,6 +133,16 @@ export function App() {
           >
             {ui.drawerOpen ? t("ui.close", {}, ui.locale) : t(`tab.${ui.activeTab}`, {}, ui.locale)}
           </button>
+
+          {TEMP_GUIDE_ENABLED && ui.showGuideBanner && activeGuideStep && ui.activeModal === null ? (
+            <TempGuideBanner
+              step={activeGuideStep}
+              completedCount={activeGuideIdx}
+              locale={ui.locale}
+              onOpenFullGuide={() => controller.openModal("guide")}
+              onDismiss={controller.toggleGuideBanner}
+            />
+          ) : null}
         </div>
 
         <aside className={`side-column ${ui.drawerOpen ? "is-open" : ""}`}>
@@ -124,7 +151,7 @@ export function App() {
               <button
                 key={tab.id}
                 type="button"
-                className={`tab-btn ${ui.activeTab === tab.id ? "is-active" : ""}`}
+                className={`tab-btn ${ui.activeTab === tab.id ? "is-active" : ""} ${guideHighlight === `tab:${tab.id}` ? "is-guide-target" : ""}`}
                 onClick={() => controller.setActiveTab(tab.id)}
               >
                 {t(tab.labelKey, {}, ui.locale)}
@@ -138,6 +165,7 @@ export function App() {
                 game={game}
                 regionId={ui.selectedRegionId}
                 locale={ui.locale}
+                guideHighlight={guideHighlight}
                 onBreach={controller.handleBreach}
                 onOpenHeist={handleOpenHeist}
                 onFalseFlag={controller.handleFalseFlag}
@@ -203,11 +231,22 @@ export function App() {
         <HelpModal
           ui={ui}
           onClose={controller.closeModal}
+          onOpenGuide={() => controller.openModal("guide")}
+          onToggleGuideBanner={controller.toggleGuideBanner}
           onSave={controller.handleSave}
           onNewGame={() => controller.openModal("newGame")}
           onToggleMuted={controller.toggleMuted}
           onToggleAutoResume={controller.toggleAutoResume}
           onRequestFullscreen={() => void requestGameFullscreen(false)}
+        />
+      ) : null}
+
+      {ui.activeModal === "guide" ? (
+        <GuideModal
+          locale={ui.locale}
+          showGuideBanner={ui.showGuideBanner}
+          onToggleGuideBanner={controller.toggleGuideBanner}
+          onClose={controller.closeModal}
         />
       ) : null}
     </div>

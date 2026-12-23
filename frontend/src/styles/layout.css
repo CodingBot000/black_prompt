@@ -269,10 +269,6 @@
     gap: 3px;
   }
 
-  .toast-stack {
-    top: calc(96px + var(--safe-top));
-  }
-
   .workspace-main {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 48% 52%;

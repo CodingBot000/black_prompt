@@ -5,6 +5,8 @@ import { Modal } from "../common/Modal";
 interface HelpModalProps {
   ui: UiState;
   onClose: () => void;
+  onOpenGuide: () => void;
+  onToggleGuideBanner: () => void;
   onSave: () => void;
   onNewGame: () => void;
   onToggleMuted: () => void;
@@ -15,6 +17,8 @@ interface HelpModalProps {
 export function HelpModal({
   ui,
   onClose,
+  onOpenGuide,
+  onToggleGuideBanner,
   onSave,
   onNewGame,
   onToggleMuted,
@@ -27,6 +31,12 @@ export function HelpModal({
       <p className="modal-safety">{t("ui.help.safety", {}, ui.locale)}</p>
 
       <div className="menu-grid">
+        <button type="button" onClick={onOpenGuide}>
+          {t("guide.openFull", {}, ui.locale)}
+        </button>
+        <button type="button" onClick={onToggleGuideBanner}>
+          {t("guide.bannerToggle", {}, ui.locale)}: {ui.showGuideBanner ? "ON" : "OFF"}
+        </button>
         <button type="button" onClick={onSave}>
           {t("ui.save", {}, ui.locale)}
         </button>

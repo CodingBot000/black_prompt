@@ -51,7 +51,8 @@ export type ModalId =
   | "heist"
   | "eventChoice"
   | "ending"
-  | "help";
+  | "help"
+  | "guide";
 
 export type SideTab = "node" | "market" | "hardware" | "log" | "status";
 
@@ -313,6 +314,7 @@ export interface UiState {
   wasRunningBeforeModal: boolean;
   speed: 1 | 2;
   muted: boolean;
+  showGuideBanner: boolean;
   locale: LocaleCode;
 }
 
