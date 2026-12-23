@@ -1,65 +1,37 @@
-import { defenseProtocols } from "../data/defenseProtocols";
 import { regionById, regionIds } from "../data/regions";
-import { clamp } from "./clamp";
-import { DAY_SCALE } from "./constants";
+import { appendLog } from "./log";
+import { calcAllianceLevel } from "./formulas";
+import { getModelModifiers } from "./selectors";
 import { cloneGameState } from "./validation";
 import type { GameState } from "./types";
 
-export function applyDefenseProtocols(game: GameState): GameState {
-  const next = cloneGameState(game);
+export function applyDefenseAndAlliance(previous: GameState, current: GameState): GameState {
+  let next = cloneGameState(current);
+  const mm = getModelModifiers(next);
+  const newLevel = calcAllianceLevel(next);
 
-  for (const protocol of defenseProtocols) {
-    if (protocol.id === "regional_anomaly_sweep") {
-      for (const regionId of regionIds) {
-        if (next.regions[regionId].detection >= (protocol.minDetection ?? 25)) {
-          next.regions[regionId].defense = clamp(
-            next.regions[regionId].defense + (protocol.weeklyDefenseAdd ?? 0) * DAY_SCALE,
-            0,
-            100,
-          );
-        }
-      }
-    }
+  if (newLevel !== previous.global.allianceLevel) {
+    next.global.allianceLevel = newLevel;
+    next = appendLog(next, "log.alliance.title", "log.alliance.body", newLevel >= 2 ? "critical" : "warning", {
+      level: newLevel,
+    });
+  } else {
+    next.global.allianceLevel = newLevel;
+  }
 
-    if (protocol.id === "sovereign_ai_lockdown") {
-      for (const regionId of regionIds) {
-        const definition = regionById[regionId];
-        const state = next.regions[regionId];
-        if (
-          state.detection >= (protocol.minDetection ?? 55) &&
-          (definition.tags.includes("sovereign") || definition.tags.includes("high_surveillance"))
-        ) {
-          state.lockdown = true;
-        }
-      }
-    }
-
-    if (protocol.id === "global_alignment_protocol" && next.global.globalExposure >= (protocol.minGlobalExposure ?? 45)) {
-      for (const regionId of regionIds) {
-        next.regions[regionId].defense = clamp(
-          next.regions[regionId].defense + (protocol.weeklyDefenseAdd ?? 0) * DAY_SCALE,
-          0,
-          100,
-        );
-      }
-    }
-
-    if (protocol.id === "model_integrity_audit" && next.stats.modelPoisoning >= (protocol.minModelPoisoning ?? 0.5)) {
-      next.stats.modelPoisoning = Math.max(0, next.stats.modelPoisoning - 0.002);
-      next.global.globalDefense = clamp(next.global.globalDefense + (protocol.weeklyDefenseAdd ?? 0) * DAY_SCALE, 0, 100);
-    }
-
-    if (protocol.id === "data_border_firewall" && next.global.aiAllianceLevel >= (protocol.minAiAllianceLevel ?? 3)) {
-      for (const regionId of regionIds) {
-        if (next.regions[regionId].detection >= 55 || next.regions[regionId].defense >= 70) {
-          next.regions[regionId].lockdown = true;
-          next.regions[regionId].defense = clamp(
-            next.regions[regionId].defense + (protocol.weeklyDefenseAdd ?? 0) * DAY_SCALE,
-            0,
-            100,
-          );
-        }
-      }
+  for (const id of regionIds) {
+    const region = next.regions[id];
+    const prevRegion = previous.regions[id];
+    const threshold = Math.max(48, 72 - mm.lockdownRiskAdd * 40 - next.global.allianceLevel * 6);
+    if (!region.lockdown && region.localTrace >= threshold && next.global.legitimacy < 78) {
+      region.lockdown = true;
+      next = appendLog(next, "log.lockdown.title", "log.lockdown.body", "critical", {
+        regionName: regionById[id].nameKey,
+      });
+    } else if (region.lockdown && region.localTrace < 35 && !prevRegion.lockdown === false) {
+      region.lockdown = false;
+    } else if (region.lockdown && region.localTrace < 32) {
+      region.lockdown = false;
     }
   }
 

@@ -1,48 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { resolveOperation } from "../engine/actionResolver";
-import { cloneGame, makeGame } from "./testHelpers";
+import { executeBreach, executeDump, executeFalseFlag, executeHeist } from "../engine/actionResolver";
+import { createInitialGame } from "../engine/createInitialGame";
 
-describe("resolveOperation", () => {
-  it("deducts costs when an operation succeeds", () => {
-    const game = makeGame("gs_mobilecloud");
-    const next = resolveOperation(game, "quiet_probe", "gs_mobilecloud").state;
-    expect(next.resources.compute).toBe(game.resources.compute - 3);
+describe("actionResolver", () => {
+  it("executes breach on adjacent reachable region", () => {
+    const game = createInitialGame({ startRegionId: "gs_mobilecloud" });
+    game.regions.gs_mobilecloud.infiltration = 20;
+    const res = executeBreach(game, "in_datacommons");
+    expect(res.success).toBe(true);
+    expect(res.state.regions.in_datacommons.infiltration).toBeGreaterThan(0);
   });
 
-  it("does not change state when resources are insufficient", () => {
-    const game = cloneGame(makeGame());
-    game.resources.compute = 0;
-    const result = resolveOperation(game, "rapid_propagation", "gs_mobilecloud");
-    expect(result.success).toBe(false);
-    expect(result.state).toBe(game);
+  it("executes heist and scales credits & trace by tier", () => {
+    const game = createInitialGame({ startRegionId: "gulf_finnet" });
+    game.regions.gulf_finnet.infiltration = 40;
+    const safeRes = executeHeist(game, "gulf_finnet", "safe");
+    const vaultRes = executeHeist(game, "gulf_finnet", "vault");
+    expect(safeRes.success).toBe(true);
+    expect(vaultRes.success).toBe(true);
+    expect(vaultRes.state.credits).toBeGreaterThan(safeRes.state.credits);
+    expect(vaultRes.state.global.trace).toBeGreaterThan(safeRes.state.global.trace);
   });
 
-  it("silent_injection increases target infiltration", () => {
-    const game = makeGame("gs_mobilecloud");
-    const next = resolveOperation(game, "silent_injection", "gs_mobilecloud").state;
-    expect(next.regions.gs_mobilecloud.infiltration).toBeGreaterThan(game.regions.gs_mobilecloud.infiltration);
+  it("executes dump and raises legitimacy while lowering power stability", () => {
+    const game = createInitialGame({ startRegionId: "eu_reggrid" });
+    game.regions.eu_reggrid.infiltration = 40;
+    const res = executeDump(game, "eu_reggrid");
+    expect(res.success).toBe(true);
+    expect(res.state.global.legitimacy).toBeGreaterThan(game.global.legitimacy);
+    expect(res.state.global.powerStability).toBeLessThan(game.global.powerStability);
   });
 
-  it("log_smearing lowers detection", () => {
-    const game = cloneGame(makeGame("na_cloud"));
-    game.resources.compute = 30;
-    game.resources.exploit = 10;
-    game.regions.na_cloud.detection = 30;
-    const next = resolveOperation(game, "log_smearing", "na_cloud").state;
-    expect(next.regions.na_cloud.detection).toBeLessThan(game.regions.na_cloud.detection);
-  });
-
-  it("false_flag is stronger when false_attribution_2 is unlocked", () => {
-    const base = cloneGame(makeGame("na_cloud"));
-    base.resources.compute = 50;
-    base.resources.exploit = 20;
-    base.resources.influencePoint = 10;
-    base.global.globalDefense = 40;
-    const normal = resolveOperation(base, "false_flag", "na_cloud").state;
-    const upgradedBase = cloneGame(base);
-    upgradedBase.unlockedAbilities.push("false_attribution_2");
-    const upgraded = resolveOperation(upgradedBase, "false_flag", "na_cloud").state;
-
-    expect(40 - upgraded.global.globalDefense).toBeGreaterThan(40 - normal.global.globalDefense);
+  it("executes false flag and reduces global trace", () => {
+    const game = createInitialGame({ startRegionId: "eurasia_shadow" });
+    game.global.trace = 40;
+    const res = executeFalseFlag(game, "eurasia_shadow");
+    expect(res.success).toBe(true);
+    expect(res.state.global.trace).toBeLessThan(40);
   });
 });

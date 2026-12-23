@@ -1,49 +1,37 @@
-import { describe, expect, it } from "vitest";
-import { SAVE_KEY } from "../engine/constants";
-import { loadGame, saveGame, type StorageLike } from "../state/persistence";
-import { makeGame } from "./testHelpers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createInitialGame } from "../engine/createInitialGame";
+import { isValidGameState } from "../engine/validation";
+import { clearSavedGame, loadGameState, saveGameState } from "../state/persistence";
 
-class MemoryStorage implements StorageLike {
-  private values = new Map<string, string>();
-
-  getItem(key: string): string | null {
-    return this.values.get(key) ?? null;
-  }
-
-  setItem(key: string, value: string): void {
-    this.values.set(key, value);
-  }
-
-  removeItem(key: string): void {
-    this.values.delete(key);
-  }
-}
+const memoryStorage = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  value: {
+    getItem: (k: string) => memoryStorage.get(k) ?? null,
+    setItem: (k: string, v: string) => memoryStorage.set(k, v),
+    removeItem: (k: string) => memoryStorage.delete(k),
+    clear: () => memoryStorage.clear(),
+  },
+  configurable: true,
+});
 
 describe("persistence", () => {
-  it("round-trips core game state through storage", () => {
-    const storage = new MemoryStorage();
-    const game = makeGame("na_cloud");
-    game.resources.compute = 42;
-    saveGame(game, storage);
-    const loaded = loadGame(storage).game;
-    expect(loaded?.selectedStartRegionId).toBe("na_cloud");
-    expect(loaded?.resources.compute).toBe(42);
-    expect(loaded?.calendar.currentDateISO).toBe(game.calendar.currentDateISO);
+  beforeEach(() => {
+    clearSavedGame();
   });
 
-  it("does not include localized Korean sentences in save data", () => {
-    const storage = new MemoryStorage();
-    saveGame(makeGame("na_cloud"), storage);
-    const raw = storage.getItem(SAVE_KEY) ?? "";
-    expect(raw).not.toContain("북미 클라우드 블록");
-    expect(raw).not.toContain("글로벌 방어 완성");
+  it("saves and restores valid v2 game state", () => {
+    const game = createInitialGame({ seed: 123, startRegionId: "eurasia_shadow" });
+    game.credits = 345;
+    expect(saveGameState(game)).toBe(true);
+    const loaded = loadGameState();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.credits).toBe(345);
+    expect(loaded?.startRegionId).toBe("eurasia_shadow");
+    expect(isValidGameState(loaded)).toBe(true);
   });
 
-  it("fails safely on version mismatch", () => {
-    const storage = new MemoryStorage();
-    storage.setItem(SAVE_KEY, JSON.stringify({ version: 999 }));
-    const result = loadGame(storage);
-    expect(result.game).toBeNull();
-    expect(result.errorKey).toBe("error.versionMismatch");
+  it("rejects corrupted or wrong-version save data", () => {
+    localStorage.setItem("black_prompt_v2_save", JSON.stringify({ version: 1, credits: 10 }));
+    expect(loadGameState()).toBeNull();
   });
 });

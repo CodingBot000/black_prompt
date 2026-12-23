@@ -1,33 +1,32 @@
-import type { EventLogEntry, LocaleCode } from "../../engine/types";
-import { resolveTextValue, t } from "../../locales/i18n";
+import { formatKoreanDate } from "../../engine/date";
+import type { GameState, LocaleCode } from "../../engine/types";
+import { t } from "../../locales/i18n";
 
 interface EventLogPanelProps {
-  logs: EventLogEntry[];
+  game: GameState;
   locale: LocaleCode;
-  compact?: boolean;
 }
 
-export function EventLogPanel({ logs, locale, compact = false }: EventLogPanelProps) {
-  const visibleLogs = [...logs].reverse().slice(0, compact ? 6 : 60);
+export function EventLogPanel({ game, locale }: EventLogPanelProps) {
+  if (game.eventLog.length === 0) {
+    return (
+      <div className="panel-empty">
+        <p>{t("ui.noLog", {}, locale)}</p>
+      </div>
+    );
+  }
+
   return (
-    <section className="panel-section event-log">
-      <h2>{t("ui.eventLog", {}, locale)}</h2>
-      {visibleLogs.length === 0 ? <p className="muted">{t("ui.noLog", {}, locale)}</p> : null}
-      <ol>
-        {visibleLogs.map((entry) => (
-          <li key={entry.id} className={`log-entry log-${entry.severity}`}>
-            <span className="log-date">{entry.dateISO}</span>
-            <strong>{t(entry.titleKey, {}, locale)}</strong>
-            <p>{t(entry.bodyKey, translateLogVariables(entry, locale), locale)}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function translateLogVariables(entry: EventLogEntry, locale: LocaleCode): Record<string, string | number> {
-  return Object.fromEntries(
-    Object.entries(entry.variables ?? {}).map(([key, value]) => [key, resolveTextValue(value, locale)]),
+    <div className="panel-content log-list">
+      {game.eventLog.map((entry) => (
+        <article key={entry.id} className={`log-item sev-${entry.severity}`}>
+          <div className="log-top">
+            <strong className="log-title">{t(entry.titleKey, entry.variables, locale)}</strong>
+            <span className="log-date mono">{formatKoreanDate(entry.dateISO)}</span>
+          </div>
+          <p className="log-body">{t(entry.bodyKey, entry.variables, locale)}</p>
+        </article>
+      ))}
+    </div>
   );
 }

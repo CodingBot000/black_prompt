@@ -1,0 +1,18 @@
+{
+  "name": "Black Prompt",
+  "short_name": "Black Prompt",
+  "description": "디스토피아 네트워크 침투 · 약탈 · 오픈소스 AI 전략 시뮬레이션",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#070a0f",
+  "theme_color": "#070a0f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

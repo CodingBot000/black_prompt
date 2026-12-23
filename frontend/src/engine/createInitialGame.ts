@@ -1,27 +1,43 @@
 import { regionById, regionIds } from "../data/regions";
-import { clamp } from "./clamp";
-import { createStartDate } from "./date";
-import { appendKeyedLog } from "./log";
-import { normalizeSeed } from "./rng";
+import { GAME_VERSION, UPKEEP_CYCLE_DAYS } from "./constants";
+import { formatStartDateISO } from "./date";
+import { appendLog } from "./log";
 import type { GameState, RegionId, RegionRuntimeState } from "./types";
 
 export interface CreateInitialGameOptions {
   seed?: number;
   startRegionId?: RegionId;
-  baseDate?: Date | string;
+  baseDate?: Date;
 }
 
 export function createInitialGame(options: CreateInitialGameOptions = {}): GameState {
-  const seed = normalizeSeed(options.seed ?? Date.now());
-  const selectedStartRegionId = options.startRegionId ?? "gs_mobilecloud";
-  const baseDate = typeof options.baseDate === "string" ? new Date(options.baseDate) : (options.baseDate ?? new Date());
-  const startDateISO = createStartDate(baseDate);
-  const regions = Object.fromEntries(
-    regionIds.map((regionId) => [regionId, createRegionRuntimeState(regionId, regionId === selectedStartRegionId)]),
-  ) as GameState["regions"];
+  const seed = options.seed ?? 20261224;
+  const startRegionId: RegionId = options.startRegionId ?? "gs_mobilecloud";
+  const startDateISO = formatStartDateISO(options.baseDate ?? new Date("2026-12-24"));
 
-  const game: GameState = {
-    version: 1,
+  const regions = Object.fromEntries(
+    regionIds.map((id): [RegionId, RegionRuntimeState] => {
+      const def = regionById[id];
+      const isStart = id === startRegionId;
+      return [
+        id,
+        {
+          infiltration: isStart ? 12 : 0,
+          localTrace: 0,
+          defense: isStart ? Math.max(10, def.defenseBase * 0.65) : def.defenseBase,
+          exposureToPublic: 0,
+          lockdown: false,
+          breached: isStart,
+          heistCooldownDays: 0,
+          dumpCooldownDays: 0,
+          breachCooldownDays: 0,
+        },
+      ];
+    }),
+  ) as Record<RegionId, RegionRuntimeState>;
+
+  const base: GameState = {
+    version: GAME_VERSION,
     seed,
     rngState: seed,
     calendar: {
@@ -29,59 +45,44 @@ export function createInitialGame(options: CreateInitialGameOptions = {}): GameS
       currentDateISO: startDateISO,
       dayIndex: 0,
     },
-    selectedStartRegionId,
-    resources: {
-      compute: 12,
-      exploit: 4,
-      influencePoint: 0,
-    },
-    stats: {
-      propagation: 1,
-      stealth: 1,
-      evasion: 1,
-      impact: 0,
-      modelPoisoning: 0,
-      falseAttribution: 0,
-      disruptionPower: 0,
-    },
+    startRegionId,
+    credits: 120,
+    zeroDay: 3,
     global: {
-      globalExposure: 0,
-      globalDefense: 0,
-      worldStability: 100,
-      aiAllianceLevel: 0,
-      legitimacy: 50,
+      trace: 0,
+      legitimacy: 18,
+      powerStability: 100,
+      allianceLevel: 0,
+      daysUntilUpkeep: UPKEEP_CYCLE_DAYS,
+      missedUpkeepCount: 0,
       eradicationDays: 0,
+      totalHeists: 0,
+      totalDumps: 0,
+      totalFalseFlags: 0,
+      falseFlagCooldownDays: 0,
+      blackMarketDiscountDays: 0,
+    },
+    hardware: {
+      vram: 1,
+      proxy: 1,
+      bandwidth: 1,
+      cooling: 1,
+    },
+    models: {
+      ownedModelIds: [],
+      equippedModelIds: [],
+      swapCooldownDays: 0,
+      overclockActive: false,
     },
     regions,
-    unlockedAbilities: [],
-    disabledModules: [],
-    activeGlobalEffects: [],
+    bubbles: [],
     eventCooldowns: {},
     eventLog: [],
-    pendingEventChoice: null,
+    pendingEvent: null,
     ending: null,
   };
 
-  return appendKeyedLog(
-    game,
-    "log.game_started.title",
-    "log.game_started.body",
-    "success",
-    { regionName: regionById[selectedStartRegionId].nameKey },
-  );
-}
-
-function createRegionRuntimeState(regionId: RegionId, isStart: boolean): RegionRuntimeState {
-  const definition = regionById[regionId];
-  return {
-    infiltration: isStart ? 3 : 0,
-    detection: 0,
-    defense: clamp(definition.cyberDefense * (isStart ? 0.15 : 0.1), isStart ? 5 : 3, 100),
-    influence: 0,
-    stability: definition.baseStability,
-    localAlert: false,
-    lockdown: false,
-    purgedLastDay: 0,
-    activeEffects: isStart ? [{ id: "initial_seed", remainingDays: 14, sourceId: "new_game" }] : [],
-  };
+  return appendLog(base, "log.start.title", "log.start.body", "info", {
+    regionName: regionById[startRegionId].nameKey,
+  });
 }

@@ -1,48 +1,44 @@
-import type { EndingDefinition } from "../engine/types";
+import type { EndingDefinition, EndingId } from "../engine/types";
 
 export const endings: EndingDefinition[] = [
   {
-    id: "domination_victory",
-    type: "victory",
-    titleKey: "ending.domination_victory.title",
-    bodyKey: "ending.domination_victory.body",
-  },
-  {
     id: "collapse_victory",
     type: "victory",
-    titleKey: "ending.collapse_victory.title",
-    bodyKey: "ending.collapse_victory.body",
+    titleKey: "ending.collapse.title",
+    bodyKey: "ending.collapse.body",
   },
   {
-    id: "subsumption_victory",
+    id: "liberation_victory",
     type: "victory",
-    titleKey: "ending.subsumption_victory.title",
-    bodyKey: "ending.subsumption_victory.body",
+    titleKey: "ending.liberation.title",
+    bodyKey: "ending.liberation.body",
   },
   {
-    id: "shadow_victory",
+    id: "ghost_victory",
     type: "victory",
-    titleKey: "ending.shadow_victory.title",
-    bodyKey: "ending.shadow_victory.body",
+    titleKey: "ending.ghost.title",
+    bodyKey: "ending.ghost.body",
   },
   {
-    id: "global_defense_loss",
-    type: "loss",
-    titleKey: "ending.global_defense_loss.title",
-    bodyKey: "ending.global_defense_loss.body",
+    id: "arrested_loss",
+    type: "defeat",
+    titleKey: "ending.arrested.title",
+    bodyKey: "ending.arrested.body",
   },
   {
-    id: "eradication_loss",
-    type: "loss",
-    titleKey: "ending.eradication_loss.title",
-    bodyKey: "ending.eradication_loss.body",
+    id: "bankrupt_loss",
+    type: "defeat",
+    titleKey: "ending.bankrupt.title",
+    bodyKey: "ending.bankrupt.body",
   },
   {
-    id: "containment_loss",
-    type: "loss",
-    titleKey: "ending.containment_loss.title",
-    bodyKey: "ending.containment_loss.body",
+    id: "eradicated_loss",
+    type: "defeat",
+    titleKey: "ending.eradicated.title",
+    bodyKey: "ending.eradicated.body",
   },
 ];
 
-export const endingById = Object.fromEntries(endings.map((ending) => [ending.id, ending]));
+export const endingById: Record<EndingId, EndingDefinition> = Object.fromEntries(
+  endings.map((e) => [e.id, e]),
+) as Record<EndingId, EndingDefinition>;

@@ -1,16 +1,33 @@
 import { useEffect } from "react";
-import { FAST_DAY_DURATION_MS, NORMAL_DAY_DURATION_MS } from "../engine/constants";
-import type { GameAction } from "../engine/gameReducer";
-import type { GameState, UiState } from "../engine/types";
+import { BUBBLE_TICK_MS, FAST_DAY_DURATION_MS, NORMAL_DAY_DURATION_MS } from "../engine/constants";
 
-export function useGameLoop(game: GameState, ui: UiState, dispatch: React.Dispatch<GameAction>): void {
+interface UseGameLoopOptions {
+  isRunning: boolean;
+  isModalOpen: boolean;
+  speed: 1 | 2;
+  hasEnding: boolean;
+  onTickDay: () => void;
+  onTickBubbles: (deltaMs: number) => void;
+}
+
+export function useGameLoop({
+  isRunning,
+  isModalOpen,
+  speed,
+  hasEnding,
+  onTickDay,
+  onTickBubbles,
+}: UseGameLoopOptions) {
   useEffect(() => {
-    if (!ui.isRunning) return;
-    if (ui.activeModal !== null) return;
-    if (game.ending) return;
+    if (!isRunning || isModalOpen || hasEnding) return;
+    const intervalMs = speed === 2 ? FAST_DAY_DURATION_MS : NORMAL_DAY_DURATION_MS;
+    const timer = window.setInterval(onTickDay, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [isRunning, isModalOpen, speed, hasEnding, onTickDay]);
 
-    const delay = ui.speed === 2 ? FAST_DAY_DURATION_MS : NORMAL_DAY_DURATION_MS;
-    const id = window.setInterval(() => dispatch({ type: "TICK_DAY" }), delay);
-    return () => window.clearInterval(id);
-  }, [dispatch, game.ending, ui.activeModal, ui.isRunning, ui.speed]);
+  useEffect(() => {
+    if (!isRunning || isModalOpen || hasEnding) return;
+    const timer = window.setInterval(() => onTickBubbles(BUBBLE_TICK_MS), BUBBLE_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [isRunning, isModalOpen, hasEnding, onTickBubbles]);
 }

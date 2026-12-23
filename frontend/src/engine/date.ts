@@ -1,19 +1,18 @@
-export function toDateOnlyISO(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-export function addDaysISO(dateISO: string, days: number): string {
-  const date = new Date(`${dateISO}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return toDateOnlyISO(date);
-}
-
-export function createStartDate(baseDate: Date): string {
+export function formatStartDateISO(baseDate: Date): string {
   const startYear = baseDate.getFullYear() + 3;
   return `${startYear}-01-01`;
 }
 
+export function addDaysISO(dateISO: string, days: number): string {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const year = dt.getUTCFullYear();
+  const month = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(dt.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function formatKoreanDate(dateISO: string): string {
-  const date = new Date(`${dateISO}T00:00:00.000Z`);
-  return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
+  const [y, m, d] = dateISO.split("-");
+  return `${y}.${m}.${d}`;
 }

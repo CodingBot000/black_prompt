@@ -1,24 +1,12 @@
-const MOD = 2_147_483_647;
-const MULT = 48_271;
-
-export function normalizeSeed(seed: number): number {
-  const normalized = Math.floor(Math.abs(seed)) % MOD;
-  return normalized === 0 ? 1 : normalized;
+export interface RngResult {
+  value: number; // [0, 1)
+  nextState: number;
 }
 
-export function nextRngState(state: number): number {
-  return (normalizeSeed(state) * MULT) % MOD;
-}
-
-export function randomFloat(state: number): { value: number; nextState: number } {
-  const nextState = nextRngState(state);
-  return { value: nextState / MOD, nextState };
-}
-
-export function randomInt(state: number, min: number, max: number): { value: number; nextState: number } {
-  const roll = randomFloat(state);
-  return {
-    value: Math.floor(roll.value * (max - min + 1)) + min,
-    nextState: roll.nextState,
-  };
+export function nextRandom(state: number): RngResult {
+  let t = (state + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return { value, nextState: (state + 0x6d2b79f5) | 0 };
 }

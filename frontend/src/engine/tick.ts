@@ -1,173 +1,131 @@
 import { regionById, regionIds } from "../data/regions";
-import { addDaysISO } from "./date";
-import { applyDefenseProtocols } from "./defenseResolver";
-import {
-  calcAiAllianceLevel,
-  calcCrossSpreadGain,
-  calcDefenseGain,
-  calcDetectionGain,
-  calcGlobalDefenseGain,
-  calcGlobalExposure,
-  calcInfluenceGain,
-  calcInternalInfiltrationGain,
-  calcPurge,
-  calcResourceGain,
-  calcWorldStabilityLoss,
-} from "./formulas";
-import { appendKeyedLog } from "./log";
-import { resolveDailyEvent } from "./eventResolver";
-import { getAbilityModifierTotals } from "./selectors";
-import { checkEnding } from "./victoryResolver";
-import { cloneGameState } from "./validation";
+import { maybeSpawnBubble } from "./bubbleResolver";
 import { clamp } from "./clamp";
+import { UPKEEP_CYCLE_DAYS } from "./constants";
+import { addDaysISO } from "./date";
+import { applyDefenseAndAlliance } from "./defenseResolver";
+import { maybeTriggerDailyEvent } from "./eventResolver";
+import {
+  calcDefenseGain,
+  calcGlobalTraceGain,
+  calcInternalSpread,
+  calcLocalTraceGain,
+  calcPassiveCredits,
+  calcPurge,
+  calcRouteSpread,
+} from "./formulas";
+import { appendLog } from "./log";
+import { getEffectiveUpkeep } from "./selectors";
+import { cloneGameState } from "./validation";
+import { checkEnding } from "./victoryResolver";
 import type { GameState, RegionId } from "./types";
 
-const INFILTRATION_THRESHOLDS = [10, 30, 60, 85];
-const DETECTION_THRESHOLDS = [25, 55, 80];
-const GLOBAL_EXPOSURE_THRESHOLDS = [30, 60, 80];
-const GLOBAL_DEFENSE_THRESHOLDS = [25, 50, 75, 90];
-
 export function advanceOneDay(game: GameState): GameState {
-  if (game.ending) return game;
+  if (game.ending || game.pendingEvent) return game;
 
   const previous = cloneGameState(game);
-  const modifiers = getAbilityModifierTotals(game);
   let next = cloneGameState(game);
-  next.calendar = {
-    ...next.calendar,
-    dayIndex: next.calendar.dayIndex + 1,
-    currentDateISO: addDaysISO(next.calendar.currentDateISO, 1),
-  };
-  next = decrementTimers(next);
 
-  for (const regionId of regionIds) {
-    const definition = regionById[regionId];
-    const state = next.regions[regionId];
-    state.infiltration = clamp(
-      state.infiltration + calcInternalInfiltrationGain(definition, state, next, modifiers),
-      0,
-      100,
-    );
+  // 1. Advance date & cooldowns
+  next.calendar.dayIndex += 1;
+  next.calendar.currentDateISO = addDaysISO(next.calendar.currentDateISO, 1);
+  next.global.falseFlagCooldownDays = Math.max(0, next.global.falseFlagCooldownDays - 1);
+  next.global.blackMarketDiscountDays = Math.max(0, next.global.blackMarketDiscountDays - 1);
+  next.models.swapCooldownDays = Math.max(0, next.models.swapCooldownDays - 1);
+
+  for (const id of regionIds) {
+    const r = next.regions[id];
+    r.heistCooldownDays = Math.max(0, r.heistCooldownDays - 1);
+    r.dumpCooldownDays = Math.max(0, r.dumpCooldownDays - 1);
+    r.breachCooldownDays = Math.max(0, r.breachCooldownDays - 1);
+  }
+  for (const key of Object.keys(next.eventCooldowns)) {
+    next.eventCooldowns[key] = Math.max(0, next.eventCooldowns[key] - 1);
   }
 
-  const crossBase = cloneGameState(next);
-  const crossGains: Partial<Record<RegionId, number>> = {};
-  for (const sourceId of regionIds) {
-    const sourceDef = regionById[sourceId];
-    if (crossBase.regions[sourceId].infiltration <= 1) continue;
-    for (const route of sourceDef.routes) {
-      const targetDef = regionById[route.to];
-      crossGains[route.to] =
-        (crossGains[route.to] ?? 0) + calcCrossSpreadGain(sourceDef, targetDef, route, crossBase, modifiers);
+  // 2. Passive income
+  next.credits += calcPassiveCredits(next);
+
+  // 3. Upkeep cycle
+  next.global.daysUntilUpkeep -= 1;
+  if (next.global.daysUntilUpkeep <= 0) {
+    const upkeep = getEffectiveUpkeep(next);
+    next.global.daysUntilUpkeep = UPKEEP_CYCLE_DAYS;
+    if (next.credits >= upkeep) {
+      next.credits -= upkeep;
+      next.global.missedUpkeepCount = 0;
+      next = appendLog(next, "log.upkeep.paid.title", "log.upkeep.paid.body", "info", { amount: upkeep });
+    } else {
+      next.credits = 0;
+      next.global.missedUpkeepCount += 1;
+      next.global.trace = clamp(next.global.trace + 8, 0, 100);
+      next = appendLog(next, "log.upkeep.missed.title", "log.upkeep.missed.body", "critical", {
+        amount: upkeep,
+        missed: next.global.missedUpkeepCount,
+      });
     }
   }
-  for (const [regionId, gain] of Object.entries(crossGains) as [RegionId, number][]) {
-    next.regions[regionId].infiltration = clamp(next.regions[regionId].infiltration + gain, 0, 100);
+
+  // 4. Internal spread
+  for (const id of regionIds) {
+    const def = regionById[id];
+    const r = next.regions[id];
+    r.infiltration = clamp(r.infiltration + calcInternalSpread(def, r, next), 0, 100);
+    if (r.infiltration >= 5) r.breached = true;
   }
 
-  for (const regionId of regionIds) {
-    const definition = regionById[regionId];
-    const state = next.regions[regionId];
-    state.detection = clamp(state.detection + calcDetectionGain(definition, state, next, modifiers), 0, 100);
-    if (state.detection >= 25) state.localAlert = true;
-    state.defense = clamp(state.defense + calcDefenseGain(definition, state, next), 0, 100);
-    if (state.detection >= 70) state.lockdown = true;
-    const purge = calcPurge(state, next, modifiers);
-    state.purgedLastDay = purge;
-    state.infiltration = clamp(state.infiltration - purge, 0, 100);
-    state.influence = clamp(state.influence + calcInfluenceGain(definition, state, next, modifiers), 0, 100);
-    state.stability = clamp(state.stability - state.influence * 0.002, 0, 100);
+  // 5. Route spread
+  const routeSnapshot = cloneGameState(next);
+  const routeAdditions: Partial<Record<RegionId, number>> = {};
+  for (const sourceId of regionIds) {
+    const sourceDef = regionById[sourceId];
+    for (const route of sourceDef.routes) {
+      const targetDef = regionById[route.to];
+      const gain = calcRouteSpread(sourceDef, targetDef, route, routeSnapshot);
+      if (gain > 0) {
+        routeAdditions[route.to] = (routeAdditions[route.to] ?? 0) + gain;
+      }
+    }
+  }
+  for (const [id, add] of Object.entries(routeAdditions) as [RegionId, number][]) {
+    const r = next.regions[id];
+    r.infiltration = clamp(r.infiltration + add, 0, 100);
+    if (r.infiltration >= 5) r.breached = true;
   }
 
-  const resourceGain = calcResourceGain(next, modifiers);
-  next.resources.compute += resourceGain.compute;
-  next.resources.exploit += resourceGain.exploit;
-  next.resources.influencePoint += resourceGain.influencePoint;
-  next.global.worldStability = clamp(next.global.worldStability - calcWorldStabilityLoss(next, modifiers), 0, 100);
-  next.global.globalExposure = calcGlobalExposure(next, modifiers);
-  const previousAlliance = next.global.aiAllianceLevel;
-  next.global.aiAllianceLevel = calcAiAllianceLevel(next);
-  next.global.globalDefense = clamp(next.global.globalDefense + calcGlobalDefenseGain(next, modifiers), 0, 100);
-  next.global.aiAllianceLevel = calcAiAllianceLevel(next);
-  next.global.eradicationDays = regionIds.every((id) => next.regions[id].infiltration < 3)
-    ? next.global.eradicationDays + 1
-    : 0;
+  // 6. Local trace, defense, purge
+  for (const id of regionIds) {
+    const def = regionById[id];
+    const r = next.regions[id];
+    r.localTrace = clamp(r.localTrace + calcLocalTraceGain(def, r, next), 0, 100);
+    r.defense = clamp(r.defense + calcDefenseGain(def, r, next), 0, 100);
+    const purge = calcPurge(r, next);
+    r.infiltration = clamp(r.infiltration - purge, 0, 100);
+  }
 
-  next = applyDefenseProtocols(next);
-  next = appendThresholdLogs(previous, next, previousAlliance);
-  next = resolveDailyEvent(next);
+  // 7. Global trace & alliance/lockdown
+  next.global.trace = clamp(next.global.trace + calcGlobalTraceGain(next), 0, 100);
+  next = applyDefenseAndAlliance(previous, next);
 
+  // 8. Eradication check counter
+  const allNearZero = regionIds.every((id) => next.regions[id].infiltration < 3);
+  next.global.eradicationDays = allNearZero ? next.global.eradicationDays + 1 : 0;
+
+  // 9. Spawn clickable bubble & maybe trigger event
+  next = maybeSpawnBubble(next);
+  next = maybeTriggerDailyEvent(next);
+
+  // 10. Check endings
   const ending = checkEnding(next);
   if (ending) {
     next.ending = ending;
-    next = appendKeyedLog(next, "log.ending.title", "log.ending.body", ending.type === "victory" ? "success" : "critical", {
-      endingTitle: ending.titleKey,
-    });
+    next = appendLog(
+      next,
+      ending.titleKey,
+      ending.bodyKey,
+      ending.type === "victory" ? "success" : "critical",
+    );
   }
 
-  return next;
-}
-
-function decrementTimers(game: GameState): GameState {
-  const next = cloneGameState(game);
-  next.activeGlobalEffects = next.activeGlobalEffects
-    .map((effect) => ({ ...effect, remainingDays: effect.remainingDays - 1 }))
-    .filter((effect) => effect.remainingDays > 0);
-  for (const regionId of regionIds) {
-    next.regions[regionId].activeEffects = next.regions[regionId].activeEffects
-      .map((effect) => ({ ...effect, remainingDays: effect.remainingDays - 1 }))
-      .filter((effect) => effect.remainingDays > 0);
-  }
-  next.eventCooldowns = Object.fromEntries(
-    Object.entries(next.eventCooldowns).map(([id, days]) => [id, Math.max(0, days - 1)]),
-  );
-  return next;
-}
-
-function appendThresholdLogs(previous: GameState, current: GameState, previousAlliance: 0 | 1 | 2 | 3): GameState {
-  let next = current;
-  for (const regionId of regionIds) {
-    for (const threshold of INFILTRATION_THRESHOLDS) {
-      if (previous.regions[regionId].infiltration < threshold && current.regions[regionId].infiltration >= threshold) {
-        next = appendKeyedLog(next, "log.threshold.infiltration.title", "log.threshold.infiltration.body", "success", {
-          regionName: regionById[regionId].nameKey,
-          value: threshold,
-        });
-      }
-    }
-    for (const threshold of DETECTION_THRESHOLDS) {
-      if (previous.regions[regionId].detection < threshold && current.regions[regionId].detection >= threshold) {
-        next = appendKeyedLog(next, "log.threshold.detection.title", "log.threshold.detection.body", "warning", {
-          regionName: regionById[regionId].nameKey,
-          value: threshold,
-        });
-      }
-    }
-    if (!previous.regions[regionId].lockdown && current.regions[regionId].lockdown) {
-      next = appendKeyedLog(next, "log.lockdown.title", "log.lockdown.body", "critical", {
-        regionName: regionById[regionId].nameKey,
-      });
-    }
-  }
-
-  for (const threshold of GLOBAL_EXPOSURE_THRESHOLDS) {
-    if (previous.global.globalExposure < threshold && current.global.globalExposure >= threshold) {
-      next = appendKeyedLog(next, "log.threshold.globalExposure.title", "log.threshold.globalExposure.body", "warning", {
-        value: threshold,
-      });
-    }
-  }
-  for (const threshold of GLOBAL_DEFENSE_THRESHOLDS) {
-    if (previous.global.globalDefense < threshold && current.global.globalDefense >= threshold) {
-      next = appendKeyedLog(next, "log.threshold.globalDefense.title", "log.threshold.globalDefense.body", "critical", {
-        value: threshold,
-      });
-    }
-  }
-  if (current.global.aiAllianceLevel !== previousAlliance) {
-    next = appendKeyedLog(next, "log.ai_alliance.title", "log.ai_alliance.body", "warning", {
-      level: current.global.aiAllianceLevel,
-    });
-  }
   return next;
 }

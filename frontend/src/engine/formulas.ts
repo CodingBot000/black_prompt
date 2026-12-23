@@ -1,178 +1,141 @@
 import { regionById, regionIds } from "../data/regions";
 import { clamp } from "./clamp";
 import { DAY_SCALE } from "./constants";
-import { getAbilityModifierTotals, type AbilityModifierTotals } from "./selectors";
-import type { GameState, RegionDefinition, RegionRoute, RegionRuntimeState, Resources } from "./types";
+import { getHardwareModifiers, getModelModifiers } from "./selectors";
+import type { GameState, RegionDefinition, RegionRoute, RegionRuntimeState } from "./types";
 
-export function calcInternalInfiltrationGain(
-  regionDef: RegionDefinition,
-  regionState: RegionRuntimeState,
+export function calcInternalSpread(
+  def: RegionDefinition,
+  state: RegionRuntimeState,
   game: GameState,
-  modifiers: AbilityModifierTotals = getAbilityModifierTotals(game),
 ): number {
-  const tagSpreadBonus = regionDef.tags.reduce((sum, tag) => sum + (modifiers.tagSpreadBonus[tag] ?? 0), 0);
-  const cloudBonus = regionDef.cloudDependency * modifiers.cloudDependencyBonus;
-  const environmentMultiplier = clamp(
-    1 + tagSpreadBonus + cloudBonus - regionDef.cyberDefense * 0.006 - regionState.defense * 0.004,
-    0.2,
-    2.4,
-  );
-  const stealthPenalty = Math.max(0.75, 1 - game.global.globalExposure * 0.002);
-  const weeklyGain =
-    0.8 * game.stats.propagation * environmentMultiplier * stealthPenalty * (1 - regionState.infiltration / 100);
-  return clamp(weeklyGain * DAY_SCALE, 0, 1.2);
+  if (state.infiltration <= 0.1) return 0;
+  const hw = getHardwareModifiers(game);
+  const mm = getModelModifiers(game);
+  const effectiveDefense = state.defense * (1 - mm.defenseBypass);
+  const defenseFactor = clamp(1 - effectiveDefense / 118, 0.22, 1);
+  const lockdownFactor = state.lockdown ? 0.35 : 1;
+  const gain =
+    1.9 *
+    def.openness *
+    defenseFactor *
+    lockdownFactor *
+    hw.bandwidthSpreadMultiplier *
+    mm.spreadMultiplier *
+    (1 - state.infiltration / 100) *
+    DAY_SCALE;
+  return clamp(gain, 0, 2.2);
 }
 
-export function calcCrossSpreadGain(
+export function calcRouteSpread(
   sourceDef: RegionDefinition,
   targetDef: RegionDefinition,
   route: RegionRoute,
   game: GameState,
-  modifiers: AbilityModifierTotals = getAbilityModifierTotals(game),
 ): number {
   const sourceState = game.regions[sourceDef.id];
   const targetState = game.regions[targetDef.id];
-  const lockdownModifier = targetState.lockdown ? 0.35 : 1;
-  const routeModifier = 1 + (modifiers.routeTypeBonus[route.type] ?? 0);
-  const defenseFactor = clamp(1 - targetState.defense / 120, 0.12, 1);
-  const weeklyGain =
+  if (sourceState.infiltration < 14) return 0;
+  if (sourceState.lockdown || targetState.lockdown) return 0;
+
+  const hw = getHardwareModifiers(game);
+  const mm = getModelModifiers(game);
+  const effectiveDefense = targetState.defense * (1 - mm.defenseBypass);
+  const defenseFactor = clamp(1 - effectiveDefense / 120, 0.18, 1);
+  const gain =
     (sourceState.infiltration / 100) *
     route.weight *
-    sourceDef.networkOpenness *
-    targetDef.networkOpenness *
-    game.stats.propagation *
-    routeModifier *
-    lockdownModifier *
+    sourceDef.openness *
+    targetDef.openness *
     defenseFactor *
-    4;
-  const dailyGain = clamp(weeklyGain * DAY_SCALE, 0, 0.8);
-  return targetState.infiltration === 0 && dailyGain > 0.15 ? Math.max(dailyGain, 0.15) : dailyGain;
+    hw.bandwidthSpreadMultiplier *
+    mm.spreadMultiplier *
+    2.4 *
+    DAY_SCALE;
+
+  if (targetState.infiltration === 0 && gain > 0.18) return Math.max(gain, 0.45);
+  return clamp(gain, 0, 1.4);
 }
 
-export function calcDetectionGain(
-  regionDef: RegionDefinition,
-  regionState: RegionRuntimeState,
+export function calcLocalTraceGain(
+  def: RegionDefinition,
+  state: RegionRuntimeState,
   game: GameState,
-  modifiers: AbilityModifierTotals = getAbilityModifierTotals(game),
 ): number {
-  const baseScan = 0.4 + regionDef.aiSovereignty * 0.6;
-  const noisyModuleExposure =
-    game.stats.impact * 0.35 + game.stats.disruptionPower * 0.5 + game.stats.modelPoisoning * 0.25;
-  const weeklyGain =
-    baseScan +
-    regionState.infiltration * regionDef.surveillanceAI * 0.08 +
-    regionState.influence * 0.03 +
-    noisyModuleExposure -
-    game.stats.stealth * 0.7;
-  return clamp(weeklyGain * DAY_SCALE * modifiers.detectionMultiplier, 0, 1.8);
+  if (state.infiltration < 2) return -0.15;
+  const hw = getHardwareModifiers(game);
+  const mm = getModelModifiers(game);
+  const overclockMult = game.models.overclockActive ? 1.25 : 1;
+  const raw =
+    (0.18 + (state.infiltration / 100) * def.surveillance * 1.45) *
+    hw.proxyTraceMultiplier *
+    mm.traceMultiplier *
+    overclockMult;
+  return clamp(raw - mm.traceDecayAdd * 0.45, -0.5, 2.2);
 }
 
-export function calcDefenseGain(regionDef: RegionDefinition, regionState: RegionRuntimeState, game: GameState): number {
-  const weeklyGain =
-    regionState.detection >= 25
-      ? 1 + regionDef.cyberDefense * 0.04 + regionDef.aiSovereignty * 2 + game.global.globalDefense * 0.02
-      : 0.2;
-  const allianceBonus = game.global.aiAllianceLevel === 3 ? 1.15 : 1;
-  return clamp(weeklyGain * DAY_SCALE * allianceBonus, 0, 2);
-}
-
-export function calcPurge(regionState: RegionRuntimeState, game: GameState, modifiers = getAbilityModifierTotals(game)): number {
-  const weeklyPurge =
-    regionState.infiltration *
-    (regionState.defense / 100) *
-    (regionState.detection / 100) *
-    0.08 *
-    Math.max(0.25, 1 - game.stats.evasion * 0.05);
-  return clamp(weeklyPurge * DAY_SCALE * modifiers.defenseEffectMultiplier, 0, 2);
-}
-
-export function calcInfluenceGain(
-  regionDef: RegionDefinition,
-  regionState: RegionRuntimeState,
-  game: GameState,
-  modifiers = getAbilityModifierTotals(game),
-): number {
-  let layerMultiplier = 1;
-  if (regionDef.tags.includes("financial_hub") || regionDef.tags.includes("finance")) layerMultiplier *= 1.2 + modifiers.gulfInfluenceBonus;
-  if (regionDef.tags.includes("administrative") || regionDef.tags.includes("regulatory")) {
-    layerMultiplier *= 1.15 * modifiers.adminControlMultiplier;
-  }
-  const weeklyGain =
-    (regionState.infiltration / 100) *
-    game.stats.impact *
-    (regionDef.digitalInfra / 100) *
-    layerMultiplier *
-    modifiers.influenceGainMultiplier *
-    5;
-  return clamp(weeklyGain * DAY_SCALE, 0, 1.8);
-}
-
-export function calcWorldStabilityLoss(game: GameState, modifiers = getAbilityModifierTotals(game)): number {
-  const weeklyLoss = regionIds.reduce((sum, regionId) => {
-    const state = game.regions[regionId];
-    const definition = regionById[regionId];
-    return sum + state.influence * game.stats.disruptionPower * (definition.digitalInfra / 100) * 0.03;
+export function calcGlobalTraceGain(game: GameState): number {
+  const hw = getHardwareModifiers(game);
+  const mm = getModelModifiers(game);
+  const weighted = regionIds.reduce((sum, id) => {
+    const def = regionById[id];
+    const st = game.regions[id];
+    if (st.localTrace < 18) return sum;
+    return sum + (st.localTrace / 100) * (0.45 + def.surveillance * 0.85);
   }, 0);
-  return clamp(weeklyLoss * DAY_SCALE * modifiers.stabilityLossMultiplier, 0, 2.5);
+
+  const allianceMult = [0.42, 0.85, 1.25, 1.65][game.global.allianceLevel] ?? 0.42;
+  const legitimacyMitigation = Math.max(0.75, 1 - game.global.legitimacy * 0.0028);
+  const overclockAdd = game.models.overclockActive ? 0.25 : 0;
+
+  const gain =
+    (weighted * 0.34 * allianceMult * legitimacyMitigation + overclockAdd) *
+      hw.proxyTraceMultiplier *
+      mm.traceMultiplier *
+      mm.allianceRateMultiplier -
+    mm.traceDecayAdd;
+
+  return clamp(gain, -0.6, 2.4);
 }
 
-export function calcResourceGain(game: GameState, modifiers = getAbilityModifierTotals(game)): Resources {
-  const weeklyComputeGain = regionIds.reduce((sum, regionId) => {
-    const state = game.regions[regionId];
-    const definition = regionById[regionId];
-    const stealthResourceModifier = Math.max(0.4, 1 - state.detection / 140);
-    return sum + (state.infiltration / 100) * definition.computeDensity * 0.25 * stealthResourceModifier;
+export function calcDefenseGain(def: RegionDefinition, state: RegionRuntimeState, game: GameState): number {
+  const alertBoost = state.localTrace >= 35 ? 0.42 : state.localTrace >= 18 ? 0.14 : 0.02;
+  const allianceBoost = game.global.allianceLevel * 0.08;
+  const legitimacyBrake = game.global.legitimacy >= 55 ? 0.75 : 1;
+  const targetFloor = def.defenseBase;
+  if (state.defense < targetFloor) return 0.1;
+  return clamp((alertBoost + allianceBoost) * legitimacyBrake, 0, 0.85);
+}
+
+export function calcPurge(state: RegionRuntimeState, game: GameState): number {
+  if (state.localTrace < 35 || state.infiltration < 1) return 0;
+  const mm = getModelModifiers(game);
+  const effectiveDefense = state.defense * (1 - mm.defenseBypass * 0.6);
+  const purge =
+    state.infiltration *
+    (effectiveDefense / 100) *
+    (state.localTrace / 100) *
+    0.045 *
+    DAY_SCALE *
+    2.2;
+  return clamp(purge, 0, 2.2);
+}
+
+export function calcPassiveCredits(game: GameState): number {
+  const mm = getModelModifiers(game);
+  const raw = regionIds.reduce((sum, id) => {
+    const def = regionById[id];
+    const st = game.regions[id];
+    if (st.infiltration < 5) return sum;
+    const lockdownMult = st.lockdown ? 0.35 : 1;
+    return sum + (st.infiltration / 100) * def.passiveCredits * lockdownMult;
   }, 0);
-  const regionsAbove30 = regionIds.filter((regionId) => game.regions[regionId].infiltration >= 30).length;
-  const weeklyExploitGain = 1 + regionsAbove30 * 0.3;
-  const weeklyInfluencePointGain = regionIds.reduce((sum, regionId) => sum + (game.regions[regionId].influence / 100) * 0.5, 0);
-  return {
-    compute: (weeklyComputeGain * DAY_SCALE * modifiers.computeGainMultiplier),
-    exploit: weeklyExploitGain * DAY_SCALE,
-    influencePoint: weeklyInfluencePointGain * DAY_SCALE,
-  };
+  return raw * mm.passiveCreditsMultiplier;
 }
 
-export function calcGlobalExposure(game: GameState, modifiers = getAbilityModifierTotals(game)): number {
-  const totalInfra = regionIds.reduce((sum, id) => sum + regionById[id].digitalInfra, 0);
-  const weightedDetection =
-    regionIds.reduce((sum, id) => sum + game.regions[id].detection * regionById[id].digitalInfra, 0) / totalInfra;
-  const highAlertBonus = regionIds.filter((id) => game.regions[id].detection >= 55).length * 2.5;
-  const influenceSignal = (regionIds.reduce((sum, id) => sum + game.regions[id].influence, 0) / regionIds.length) * 0.15;
-  const computedExposure = (weightedDetection * 0.85 + highAlertBonus + influenceSignal) * modifiers.globalExposureMultiplier;
-  return clamp(Math.max(game.global.globalExposure * 0.997, computedExposure), 0, 100);
-}
-
-export function calcAiAllianceLevel(game: GameState): 0 | 1 | 2 | 3 {
-  const highDetectionCount = regionIds.filter((id) => game.regions[id].detection >= 55).length;
-  if (game.global.globalDefense >= 75) return 3;
-  if (game.global.globalExposure >= 60 || highDetectionCount >= 3) return 2;
-  if (game.global.globalExposure >= 30) return 1;
+export function calcAllianceLevel(game: GameState): 0 | 1 | 2 | 3 {
+  if (game.global.trace >= 75) return 3;
+  if (game.global.trace >= 50) return 2;
+  if (game.global.trace >= 25) return 1;
   return 0;
-}
-
-export function calcGlobalDefenseGain(game: GameState, modifiers = getAbilityModifierTotals(game)): number {
-  const contributingPower = regionIds.reduce((sum, regionId) => {
-    const state = game.regions[regionId];
-    if (state.detection < 30) return sum;
-    const definition = regionById[regionId];
-    const alertMultiplier = state.lockdown ? 1.25 : state.localAlert ? 1.1 : 1;
-    return (
-      sum +
-      (definition.digitalInfra / 100) *
-        (definition.cyberDefense / 100) *
-        definition.aiSovereignty *
-        alertMultiplier
-    );
-  }, 0);
-  const allianceMultiplier = [0.3, 0.8, 1.2, 1.6][game.global.aiAllianceLevel] ?? 0.3;
-  const modelMultiplier = Math.max(0.65, 1 - game.stats.modelPoisoning * 0.12);
-  const weeklyGain =
-    contributingPower *
-    allianceMultiplier *
-    modelMultiplier *
-    modifiers.defenseResearchMultiplier *
-    modifiers.globalDefenseRateMultiplier *
-    Math.max(0.35, 1 - game.stats.evasion * 0.03);
-  return clamp(weeklyGain * DAY_SCALE, 0, 2.4);
 }

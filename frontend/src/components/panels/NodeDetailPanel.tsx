@@ -1,0 +1,160 @@
+import { operationById } from "../../data/operations";
+import { regionById } from "../../data/regions";
+import { canReachRegion } from "../../engine/selectors";
+import type { GameState, LocaleCode, RegionId } from "../../engine/types";
+import { t } from "../../locales/i18n";
+import { ProgressBar } from "../common/ProgressBar";
+
+interface NodeDetailPanelProps {
+  game: GameState;
+  regionId: RegionId | null;
+  locale: LocaleCode;
+  onBreach: (regionId: RegionId) => void;
+  onOpenHeist: (regionId: RegionId) => void;
+  onFalseFlag: (regionId: RegionId) => void;
+  onDump: (regionId: RegionId) => void;
+}
+
+export function NodeDetailPanel({
+  game,
+  regionId,
+  locale,
+  onBreach,
+  onOpenHeist,
+  onFalseFlag,
+  onDump,
+}: NodeDetailPanelProps) {
+  if (!regionId) {
+    return (
+      <div className="panel-empty">
+        <p>{t("ui.noRegion", {}, locale)}</p>
+      </div>
+    );
+  }
+
+  const def = regionById[regionId];
+  const st = game.regions[regionId];
+  const reachable = canReachRegion(game, regionId);
+  const breachOp = operationById.breach;
+  const falseFlagOp = operationById.false_flag;
+  const dumpOp = operationById.dump;
+
+  const canBreach =
+    reachable &&
+    st.breachCooldownDays === 0 &&
+    game.credits >= breachOp.costCredits &&
+    game.zeroDay >= breachOp.costZeroDay;
+  const canHeist = st.infiltration >= 12 && st.heistCooldownDays === 0;
+  const canFalseFlag =
+    game.global.falseFlagCooldownDays === 0 &&
+    game.credits >= falseFlagOp.costCredits &&
+    game.zeroDay >= falseFlagOp.costZeroDay;
+  const canDump =
+    st.infiltration >= 15 && st.dumpCooldownDays === 0 && game.credits >= dumpOp.costCredits;
+
+  return (
+    <div className="panel-content node-detail">
+      <div className="node-header">
+        <div>
+          <span className="role-chip">{t(def.badgeKey, {}, locale)}</span>
+          <h3 className="node-title">{t(def.nameKey, {}, locale)}</h3>
+        </div>
+        {st.lockdown ? <span className="status-chip is-red">{t("ui.lockdown", {}, locale)}</span> : null}
+      </div>
+      <p className="panel-desc">{t(def.descriptionKey, {}, locale)}</p>
+
+      <div className="metric-list">
+        <div className="metric-row">
+          <span>{t("stat.infiltration", {}, locale)}</span>
+          <span className="mono">{Math.round(st.infiltration)}%</span>
+        </div>
+        <ProgressBar value={st.infiltration} tone={st.infiltration >= 50 ? "green" : "cyan"} compact />
+
+        <div className="metric-row">
+          <span>{t("stat.localTrace", {}, locale)}</span>
+          <span className="mono">{Math.round(st.localTrace)}%</span>
+        </div>
+        <ProgressBar value={st.localTrace} tone={st.localTrace >= 45 ? "red" : "amber"} compact />
+
+        <div className="metric-row">
+          <span>{t("stat.defense", {}, locale)}</span>
+          <span className="mono">{Math.round(st.defense)}</span>
+        </div>
+        <ProgressBar value={st.defense} tone="violet" compact />
+      </div>
+
+      <div className="mini-meta">
+        <span>
+          {t("stat.heistYield", {}, locale)} <strong className="mono">×{def.heistYield.toFixed(1)}</strong>
+        </span>
+        <span>
+          {t("stat.dumpBonus", {}, locale)} <strong className="mono">×{def.dumpBonus.toFixed(1)}</strong>
+        </span>
+        <span>
+          {t("stat.passive", {}, locale)}{" "}
+          <strong className="mono">+₵{((st.infiltration / 100) * def.passiveCredits).toFixed(1)}</strong>
+        </span>
+      </div>
+
+      <div className="ops-grid">
+        <button
+          type="button"
+          className="op-btn tone-cyan"
+          disabled={!canBreach}
+          onClick={() => onBreach(regionId)}
+        >
+          <span className="op-name">{t(breachOp.nameKey, {}, locale)}</span>
+          <span className="op-cost mono">
+            {st.breachCooldownDays > 0
+              ? `${st.breachCooldownDays}d`
+              : !reachable
+                ? t("ui.unreachable", {}, locale)
+                : `₵${breachOp.costCredits} · ${breachOp.costZeroDay}D`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="op-btn tone-amber"
+          disabled={!canHeist}
+          onClick={() => onOpenHeist(regionId)}
+        >
+          <span className="op-name">{t("op.heist.name", {}, locale)}</span>
+          <span className="op-cost mono">
+            {st.heistCooldownDays > 0
+              ? `${st.heistCooldownDays}d`
+              : st.infiltration < 12
+                ? "12%+"
+                : `×${def.heistYield.toFixed(1)}`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="op-btn tone-violet"
+          disabled={!canFalseFlag}
+          onClick={() => onFalseFlag(regionId)}
+        >
+          <span className="op-name">{t(falseFlagOp.nameKey, {}, locale)}</span>
+          <span className="op-cost mono">
+            {game.global.falseFlagCooldownDays > 0
+              ? `${game.global.falseFlagCooldownDays}d`
+              : `₵${falseFlagOp.costCredits} · ${falseFlagOp.costZeroDay}D`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="op-btn tone-green"
+          disabled={!canDump}
+          onClick={() => onDump(regionId)}
+        >
+          <span className="op-name">{t(dumpOp.nameKey, {}, locale)}</span>
+          <span className="op-cost mono">
+            {st.dumpCooldownDays > 0 ? `${st.dumpCooldownDays}d` : st.infiltration < 15 ? "15%+" : `₵${dumpOp.costCredits}`}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}

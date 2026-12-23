@@ -1,19 +1,15 @@
 import { MAX_LOG_ENTRIES } from "./constants";
-import type { EventLogEntry, GameState, Severity } from "./types";
+import type { EventLogEntry, GameState } from "./types";
 
-let logCounter = 0;
-
-export function makeLogEntry(
+export function appendLog(
   game: GameState,
   titleKey: string,
   bodyKey: string,
-  severity: Severity,
-  variables: Record<string, string | number> = {},
-  eventId?: string,
-): EventLogEntry {
-  logCounter += 1;
+  severity: EventLogEntry["severity"],
+  variables?: Record<string, string | number>,
+): GameState {
   const entry: EventLogEntry = {
-    id: `log_${game.calendar.dayIndex}_${logCounter}`,
+    id: `log_${game.calendar.dayIndex}_${game.eventLog.length}_${titleKey}`,
     dayIndex: game.calendar.dayIndex,
     dateISO: game.calendar.currentDateISO,
     titleKey,
@@ -21,24 +17,8 @@ export function makeLogEntry(
     variables,
     severity,
   };
-  if (eventId) entry.eventId = eventId;
-  return entry;
-}
-
-export function appendLog(game: GameState, entry: EventLogEntry): GameState {
   return {
     ...game,
-    eventLog: [...game.eventLog, entry].slice(-MAX_LOG_ENTRIES),
+    eventLog: [entry, ...game.eventLog].slice(0, MAX_LOG_ENTRIES),
   };
-}
-
-export function appendKeyedLog(
-  game: GameState,
-  titleKey: string,
-  bodyKey: string,
-  severity: Severity,
-  variables: Record<string, string | number> = {},
-  eventId?: string,
-): GameState {
-  return appendLog(game, makeLogEntry(game, titleKey, bodyKey, severity, variables, eventId));
 }

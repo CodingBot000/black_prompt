@@ -1,47 +1,42 @@
 import { useState } from "react";
-import { regionById, regionIds } from "../../data/regions";
+import { regions } from "../../data/regions";
 import type { LocaleCode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
 import { Modal } from "../common/Modal";
 
 interface NewGameModalProps {
+  defaultRegionId: RegionId;
   locale: LocaleCode;
-  initialRegionId: RegionId;
   onStart: (regionId: RegionId) => void;
-  onLoad: () => string | null;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
-export function NewGameModal({ locale, initialRegionId, onStart, onLoad, onClose }: NewGameModalProps) {
-  const [selected, setSelected] = useState<RegionId>(initialRegionId);
-  const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
+export function NewGameModal({ defaultRegionId, locale, onStart, onClose }: NewGameModalProps) {
+  const [selected, setSelected] = useState<RegionId>(defaultRegionId);
 
   return (
-    <Modal title={t("ui.chooseStartRegion", {}, locale)} closeLabel={t("ui.close", {}, locale)} onClose={onClose} wide>
-      <div className="new-game-grid">
-        {regionIds.map((regionId) => (
+    <Modal title={t("app.title", {}, locale)} onClose={onClose} wide>
+      <p className="modal-lead">{t("app.subtitle", {}, locale)}</p>
+      <p className="modal-sub">{t("ui.chooseStartRegion", {}, locale)}</p>
+
+      <div className="start-region-grid">
+        {regions.slice(0, 6).map((region) => (
           <button
+            key={region.id}
             type="button"
-            key={regionId}
-            className={selected === regionId ? "is-active" : ""}
-            onClick={() => setSelected(regionId)}
+            className={`start-region-card ${selected === region.id ? "is-selected" : ""}`}
+            onClick={() => setSelected(region.id)}
           >
-            <strong>{t(regionById[regionId].nameKey, {}, locale)}</strong>
-            <span>{t(regionById[regionId].descriptionKey, {}, locale)}</span>
+            <span className="role-chip">{t(region.badgeKey, {}, locale)}</span>
+            <strong>{t(region.nameKey, {}, locale)}</strong>
+            <span className="start-region-desc">{t(region.descriptionKey, {}, locale)}</span>
           </button>
         ))}
       </div>
-      {loadErrorKey ? <p className="error-text">{t("ui.loadFailed", {}, locale)}: {t(loadErrorKey, {}, locale)}</p> : null}
+
       <div className="modal-actions">
-        <button type="button" onClick={() => onStart(selected)}>{t("ui.startSelected", {}, locale)}</button>
-        <button
-          type="button"
-          onClick={() => {
-            const errorKey = onLoad();
-            setLoadErrorKey(errorKey);
-          }}
-        >
-          {t("ui.load", {}, locale)}
+        <button type="button" className="primary-cta" onClick={() => onStart(selected)}>
+          {t("ui.startSelected", {}, locale)}
         </button>
       </div>
     </Modal>

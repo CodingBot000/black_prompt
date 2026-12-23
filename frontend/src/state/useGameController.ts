@@ -1,125 +1,276 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { executeBreach, executeDump, executeFalseFlag, executeHeist } from "../engine/actionResolver";
+import { claimBubble, tickBubbles } from "../engine/bubbleResolver";
 import { createInitialGame } from "../engine/createInitialGame";
-import { gameReducer, type GameAction } from "../engine/gameReducer";
-import type { AbilityBranch, GameState, RegionId, UiState } from "../engine/types";
-import { loadGame, saveGame } from "./persistence";
+import { resolveEventChoice } from "../engine/eventResolver";
+import { buyModel, toggleEquipModel, toggleOverclock, upgradeHardware } from "../engine/marketResolver";
+import { advanceOneDay } from "../engine/tick";
+import type {
+  GameState,
+  HardwareKey,
+  HeistTier,
+  ModalId,
+  RegionId,
+  ResolverResult,
+  SideTab,
+  ToastItem,
+  UiState,
+} from "../engine/types";
+import { t } from "../locales/i18n";
+import { loadGameState, saveGameState } from "./persistence";
+import { useAudioFeedback } from "./useAudioFeedback";
 
-export interface GameController {
-  game: GameState;
-  ui: UiState;
-  dispatch: React.Dispatch<GameAction>;
-  setSelectedRegion: (regionId: RegionId | null) => void;
-  setSkillBranch: (branch: AbilityBranch) => void;
-  openModal: (modal: NonNullable<UiState["activeModal"]>) => void;
-  closeModal: () => void;
-  toggleRunning: () => void;
-  toggleSpeed: () => void;
-  startNewGame: (regionId: RegionId) => void;
-  resolveEventChoiceAndResume: (eventId: string, choiceId: string) => void;
-  loadSavedGame: () => string | null;
-  saveCurrentGame: () => void;
+function createInitialUi(startRegionId: RegionId, showNewGameModal: boolean): UiState {
+  return {
+    selectedRegionId: startRegionId,
+    activeTab: "node",
+    activeModal: showNewGameModal ? "newGame" : null,
+    drawerOpen: false,
+    isRunning: !showNewGameModal,
+    autoResumeAfterModal: true,
+    wasRunningBeforeModal: false,
+    speed: 1,
+    muted: false,
+    locale: "ko",
+  };
 }
 
-export function useGameController(): GameController {
-  const [game, dispatch] = useReducer(gameReducer, undefined, () => createInitialGame({ baseDate: new Date() }));
-  const [ui, setUi] = useState<UiState>({
-    selectedRegionId: "gs_mobilecloud",
-    activeModal: "newGame",
-    selectedSkillBranch: "propagation",
-    isRunning: false,
-    speed: 1,
-    locale: "ko",
+export function useGameController() {
+  const [game, setGame] = useState<GameState>(() => loadGameState() ?? createInitialGame());
+  const [ui, setUi] = useState<UiState>(() => {
+    const saved = loadGameState();
+    return createInitialUi(saved ? saved.startRegionId : "gs_mobilecloud", !saved);
   });
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  const { playSound } = useAudioFeedback(ui.muted);
+
+  const pushToast = useCallback((text: string, tone: ToastItem["tone"] = "info") => {
+    const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 2200);
+  }, []);
+
+  const applyResult = useCallback(
+    (result: ResolverResult) => {
+      setGame(result.state);
+      if (result.sound) playSound(result.sound);
+      if (result.toast) {
+        pushToast(result.toast.text, result.toast.tone);
+      } else if (!result.success && result.reasonKey) {
+        pushToast(t(result.reasonKey, {}, ui.locale), "danger");
+      }
+      return result.success;
+    },
+    [playSound, pushToast, ui.locale],
+  );
+
+  // Auto-save whenever day advances or important state changes
   useEffect(() => {
-    saveGame(game);
+    saveGameState(game);
   }, [game]);
 
+  // Derive forced modals (ending / pending event) without cascading setState effects
+  const effectiveModal: ModalId = game.ending
+    ? "ending"
+    : game.pendingEvent
+      ? "eventChoice"
+      : ui.activeModal;
+
+  const uiWithEffectiveModal: UiState = {
+    ...ui,
+    activeModal: effectiveModal,
+    isRunning: effectiveModal !== null ? false : ui.isRunning,
+  };
+
   useEffect(() => {
-    if (!game.pendingEventChoice && !game.ending) return;
-    const id = window.setTimeout(() => {
-      setUi((current) => ({
-        ...current,
-        activeModal: game.ending ? "ending" : "eventChoice",
-        isRunning: false,
-      }));
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [game.pendingEventChoice, game.ending]);
+    if (game.pendingEvent && !game.ending) {
+      playSound("alert");
+    }
+  }, [game.pendingEvent, game.ending, playSound]);
 
-  const setSelectedRegion = useCallback((regionId: RegionId | null) => {
-    setUi((current) => ({ ...current, selectedRegionId: regionId }));
-  }, []);
-
-  const setSkillBranch = useCallback((branch: AbilityBranch) => {
-    setUi((current) => ({ ...current, selectedSkillBranch: branch }));
-  }, []);
-
-  const openModal = useCallback((modal: NonNullable<UiState["activeModal"]>) => {
-    setUi((current) => ({ ...current, activeModal: modal, isRunning: false }));
+  const openModal = useCallback((modal: Exclude<ModalId, null>) => {
+    setUi((prev) => ({
+      ...prev,
+      activeModal: modal,
+      wasRunningBeforeModal: prev.activeModal === null ? prev.isRunning : prev.wasRunningBeforeModal,
+      isRunning: false,
+    }));
   }, []);
 
   const closeModal = useCallback(() => {
-    setUi((current) => ({ ...current, activeModal: null }));
+    setUi((prev) => {
+      const canResume = prev.autoResumeAfterModal && prev.wasRunningBeforeModal && !game.ending && !game.pendingEvent;
+      return {
+        ...prev,
+        activeModal: null,
+        isRunning: canResume ? true : false,
+      };
+    });
+  }, [game.ending, game.pendingEvent]);
+
+  const startNewGame = useCallback(
+    (startRegionId: RegionId) => {
+      const fresh = createInitialGame({
+        seed: Math.floor(Date.now() % 2147483647),
+        startRegionId,
+      });
+      setGame(fresh);
+      saveGameState(fresh);
+      setUi((prev) => ({
+        ...prev,
+        selectedRegionId: startRegionId,
+        activeModal: null,
+        drawerOpen: false,
+        activeTab: "node",
+        isRunning: true,
+        wasRunningBeforeModal: true,
+      }));
+      playSound("download");
+      pushToast(`${t(`region.${startRegionId}.name`, {}, ui.locale)} 침투 개시`, "success");
+    },
+    [playSound, pushToast, ui.locale],
+  );
+
+  const selectRegion = useCallback((regionId: RegionId) => {
+    setUi((prev) => ({
+      ...prev,
+      selectedRegionId: regionId,
+      drawerOpen: true,
+      activeTab: prev.activeTab === "market" || prev.activeTab === "hardware" ? prev.activeTab : "node",
+    }));
+  }, []);
+
+  const tickDay = useCallback(() => {
+    setGame((prev) => advanceOneDay(prev));
+  }, []);
+
+  const tickBubbleTime = useCallback((deltaMs: number) => {
+    setGame((prev) => tickBubbles(prev, deltaMs));
+  }, []);
+
+  const handleClaimBubble = useCallback(
+    (bubbleId: string) => applyResult(claimBubble(game, bubbleId)),
+    [game, applyResult],
+  );
+
+  const handleBreach = useCallback(
+    (regionId: RegionId) => applyResult(executeBreach(game, regionId)),
+    [game, applyResult],
+  );
+
+  const handleHeist = useCallback(
+    (regionId: RegionId, tier: HeistTier) => {
+      const ok = applyResult(executeHeist(game, regionId, tier));
+      if (ok) closeModal();
+      return ok;
+    },
+    [game, applyResult, closeModal],
+  );
+
+  const handleFalseFlag = useCallback(
+    (regionId: RegionId) => applyResult(executeFalseFlag(game, regionId)),
+    [game, applyResult],
+  );
+
+  const handleDump = useCallback(
+    (regionId: RegionId) => applyResult(executeDump(game, regionId)),
+    [game, applyResult],
+  );
+
+  const handleUpgradeHardware = useCallback(
+    (key: HardwareKey) => applyResult(upgradeHardware(game, key)),
+    [game, applyResult],
+  );
+
+  const handleBuyModel = useCallback(
+    (modelId: string) => applyResult(buyModel(game, modelId)),
+    [game, applyResult],
+  );
+
+  const handleToggleEquipModel = useCallback(
+    (modelId: string) => applyResult(toggleEquipModel(game, modelId)),
+    [game, applyResult],
+  );
+
+  const handleToggleOverclock = useCallback(
+    () => applyResult(toggleOverclock(game)),
+    [game, applyResult],
+  );
+
+  const handleEventChoice = useCallback(
+    (choiceId: string) => {
+      const ok = applyResult(resolveEventChoice(game, choiceId));
+      if (ok) {
+        setUi((prev) => ({
+          ...prev,
+          activeModal: null,
+          isRunning: prev.autoResumeAfterModal && prev.wasRunningBeforeModal,
+        }));
+      }
+      return ok;
+    },
+    [game, applyResult],
+  );
+
+  const handleSave = useCallback(() => {
+    const ok = saveGameState(game);
+    pushToast(t(ok ? "ui.saved" : "ui.loadFailed", {}, ui.locale), ok ? "success" : "danger");
+  }, [game, pushToast, ui.locale]);
+
+  const setActiveTab = useCallback((tab: SideTab) => {
+    setUi((prev) => ({ ...prev, activeTab: tab }));
+  }, []);
+
+  const setDrawerOpen = useCallback((open: boolean) => {
+    setUi((prev) => ({ ...prev, drawerOpen: open }));
   }, []);
 
   const toggleRunning = useCallback(() => {
-    setUi((current) => ({ ...current, isRunning: !current.isRunning, activeModal: current.activeModal }));
-  }, []);
+    if (game.ending || game.pendingEvent) return;
+    setUi((prev) => ({ ...prev, isRunning: !prev.isRunning }));
+  }, [game.ending, game.pendingEvent]);
 
   const toggleSpeed = useCallback(() => {
-    setUi((current) => ({ ...current, speed: current.speed === 1 ? 2 : 1 }));
+    setUi((prev) => ({ ...prev, speed: prev.speed === 1 ? 2 : 1 }));
   }, []);
 
-  const startNewGame = useCallback((regionId: RegionId) => {
-    dispatch({ type: "START_NEW_GAME", payload: { startRegionId: regionId, baseDate: new Date().toISOString() } });
-    setUi((current) => ({
-      ...current,
-      selectedRegionId: regionId,
-      activeModal: null,
-      isRunning: true,
-    }));
+  const toggleMuted = useCallback(() => {
+    setUi((prev) => ({ ...prev, muted: !prev.muted }));
   }, []);
 
-  const resolveEventChoiceAndResume = useCallback((eventId: string, choiceId: string) => {
-    dispatch({ type: "RESOLVE_EVENT_CHOICE", payload: { eventId, choiceId } });
-    setUi((current) => ({
-      ...current,
-      activeModal: null,
-      isRunning: true,
-    }));
+  const toggleAutoResume = useCallback(() => {
+    setUi((prev) => ({ ...prev, autoResumeAfterModal: !prev.autoResumeAfterModal }));
   }, []);
-
-  const loadSavedGame = useCallback(() => {
-    const result = loadGame();
-    if (!result.game) return result.errorKey ?? "error.noSave";
-    dispatch({ type: "LOAD_GAME", payload: result.game });
-    setUi((current) => ({
-      ...current,
-      selectedRegionId: result.game?.selectedStartRegionId ?? "gs_mobilecloud",
-      activeModal: null,
-      isRunning: false,
-    }));
-    return null;
-  }, []);
-
-  const saveCurrentGame = useCallback(() => {
-    saveGame(game);
-  }, [game]);
 
   return {
     game,
-    ui,
-    dispatch,
-    setSelectedRegion,
-    setSkillBranch,
+    ui: uiWithEffectiveModal,
+    toasts,
     openModal,
     closeModal,
+    startNewGame,
+    selectRegion,
+    setActiveTab,
+    setDrawerOpen,
     toggleRunning,
     toggleSpeed,
-    startNewGame,
-    resolveEventChoiceAndResume,
-    loadSavedGame,
-    saveCurrentGame,
+    toggleMuted,
+    toggleAutoResume,
+    tickDay,
+    tickBubbleTime,
+    handleClaimBubble,
+    handleBreach,
+    handleHeist,
+    handleFalseFlag,
+    handleDump,
+    handleUpgradeHardware,
+    handleBuyModel,
+    handleToggleEquipModel,
+    handleToggleOverclock,
+    handleEventChoice,
+    handleSave,
   };
 }

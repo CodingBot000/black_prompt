@@ -1,0 +1,74 @@
+import { hardwareList } from "../../data/hardware";
+import { getHardwareCost, getHardwareModifiers } from "../../engine/selectors";
+import type { GameState, HardwareKey, LocaleCode } from "../../engine/types";
+import { t } from "../../locales/i18n";
+
+interface HardwarePanelProps {
+  game: GameState;
+  locale: LocaleCode;
+  onUpgrade: (key: HardwareKey) => void;
+}
+
+export function HardwarePanel({ game, locale, onUpgrade }: HardwarePanelProps) {
+  const hw = getHardwareModifiers(game);
+
+  return (
+    <div className="panel-content">
+      {hw.hardwareDiscount > 0 ? (
+        <div className="banner-inline is-green">
+          동아시아 반도체 벨트 할인 적용 (-{Math.round(hw.hardwareDiscount * 100)}%)
+        </div>
+      ) : null}
+
+      <div className="card-list">
+        {hardwareList.map((def) => {
+          const curLevel = game.hardware[def.key];
+          const curSpec = def.levels.find((l) => l.level === curLevel) ?? def.levels[0];
+          const nextSpec = def.levels.find((l) => l.level === curLevel + 1);
+          const cost = getHardwareCost(game, def.key);
+          const canUpgrade =
+            Boolean(cost) &&
+            game.credits >= (cost?.credits ?? 9999) &&
+            game.zeroDay >= (cost?.zeroDay ?? 999);
+
+          return (
+            <article key={def.key} className="item-card">
+              <div className="item-top">
+                <h4 className="item-title">{t(def.nameKey, {}, locale)}</h4>
+                <span className="vram-badge mono">Lv.{curLevel}</span>
+              </div>
+              <p className="item-desc">{t(def.descriptionKey, {}, locale)}</p>
+              <div className="item-tags">
+                <span className="tag-pro">
+                  현재: {t(curSpec.effectTextKey, {}, locale)}
+                  {nextSpec ? ` → ${t(nextSpec.effectTextKey, {}, locale)}` : ""}
+                </span>
+                {nextSpec && nextSpec.upkeepAdd > 0 ? (
+                  <span className="tag-con">유지비 +₵{nextSpec.upkeepAdd}</span>
+                ) : null}
+              </div>
+              <div className="item-foot">
+                {cost ? (
+                  <button
+                    type="button"
+                    className="action-btn is-cyan"
+                    disabled={!canUpgrade}
+                    onClick={() => onUpgrade(def.key)}
+                  >
+                    {t("ui.upgrade", {}, locale)}{" "}
+                    <span className="mono">
+                      ₵{cost.credits}
+                      {cost.zeroDay > 0 ? ` · ${cost.zeroDay}D` : ""}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-muted mono">{t("ui.maxLevel", {}, locale)}</span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,22 +1,16 @@
-import { clamp } from "../../engine/clamp";
-
 interface ProgressBarProps {
-  label: string;
   value: number;
-  tone?: "default" | "danger" | "warning" | "success";
+  max?: number;
+  tone?: "cyan" | "green" | "amber" | "red" | "violet";
+  label?: string;
+  compact?: boolean;
 }
 
-export function ProgressBar({ label, value, tone = "default" }: ProgressBarProps) {
-  const normalized = clamp(value, 0, 100);
+export function ProgressBar({ value, max = 100, tone = "cyan", label, compact = false }: ProgressBarProps) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div className={`progress progress-${tone}`}>
-      <div className="progress-row">
-        <span>{label}</span>
-        <strong>{normalized.toFixed(0)}%</strong>
-      </div>
-      <div className="progress-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={normalized}>
-        <span style={{ width: `${normalized}%` }} />
-      </div>
+    <div className={`pbar ${compact ? "is-compact" : ""}`} aria-label={label}>
+      <div className={`pbar-fill tone-${tone}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

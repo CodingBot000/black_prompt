@@ -1,22 +1,36 @@
+import { regionIds } from "../data/regions";
+import { GAME_VERSION } from "./constants";
 import type { GameState } from "./types";
 
 export function cloneGameState(game: GameState): GameState {
-  return structuredClone(game) as GameState;
+  return {
+    ...game,
+    calendar: { ...game.calendar },
+    global: { ...game.global },
+    hardware: { ...game.hardware },
+    models: {
+      ...game.models,
+      ownedModelIds: [...game.models.ownedModelIds],
+      equippedModelIds: [...game.models.equippedModelIds],
+    },
+    regions: Object.fromEntries(
+      regionIds.map((id) => [id, { ...game.regions[id] }]),
+    ) as GameState["regions"],
+    bubbles: game.bubbles.map((b) => ({ ...b })),
+    eventCooldowns: { ...game.eventCooldowns },
+    eventLog: [...game.eventLog],
+    pendingEvent: game.pendingEvent ? { ...game.pendingEvent } : null,
+    ending: game.ending ? { ...game.ending } : null,
+  };
 }
 
-export function isGameState(value: unknown): value is GameState {
-  if (typeof value !== "object" || value === null) return false;
+export function isValidGameState(value: unknown): value is GameState {
+  if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<GameState>;
-  return (
-    candidate.version === 1 &&
-    typeof candidate.seed === "number" &&
-    typeof candidate.rngState === "number" &&
-    typeof candidate.calendar === "object" &&
-    typeof candidate.resources === "object" &&
-    typeof candidate.stats === "object" &&
-    typeof candidate.global === "object" &&
-    typeof candidate.regions === "object" &&
-    Array.isArray(candidate.unlockedAbilities) &&
-    Array.isArray(candidate.eventLog)
-  );
+  if (candidate.version !== GAME_VERSION) return false;
+  if (typeof candidate.credits !== "number" || typeof candidate.zeroDay !== "number") return false;
+  if (!candidate.calendar || !candidate.global || !candidate.hardware || !candidate.models || !candidate.regions) {
+    return false;
+  }
+  return regionIds.every((id) => Boolean(candidate.regions?.[id]));
 }

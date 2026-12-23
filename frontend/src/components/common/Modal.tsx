@@ -1,37 +1,35 @@
-import { useEffect } from "react";
+import type { ReactNode } from "react";
 
 interface ModalProps {
   title: string;
-  children: React.ReactNode;
-  closeLabel: string;
   onClose?: () => void;
-  locked?: boolean;
+  closeLabel?: string;
+  children: ReactNode;
   wide?: boolean;
+  tone?: "default" | "danger" | "warning" | "success";
 }
 
-export function Modal({ title, children, closeLabel, onClose, locked = false, wide = false }: ModalProps) {
-  useEffect(() => {
-    if (locked || !onClose) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [locked, onClose]);
-
+export function Modal({
+  title,
+  onClose,
+  closeLabel = "닫기",
+  children,
+  wide = false,
+  tone = "default",
+}: ModalProps) {
   return (
-    <div className="modal-backdrop" role="presentation">
-      <section className={`modal ${wide ? "modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal-card ${wide ? "is-wide" : ""} tone-${tone}`}>
         <header className="modal-header">
-          <h2 id="modal-title">{title}</h2>
-          {!locked && onClose ? (
-            <button type="button" className="icon-button" onClick={onClose} aria-label={closeLabel}>
-              x
+          <h2 className="modal-title">{title}</h2>
+          {onClose ? (
+            <button type="button" className="modal-close" onClick={onClose} aria-label={closeLabel}>
+              ✕
             </button>
           ) : null}
         </header>
         <div className="modal-body">{children}</div>
-      </section>
+      </div>
     </div>
   );
 }

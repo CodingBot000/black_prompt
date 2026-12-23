@@ -1,64 +1,48 @@
 import { describe, expect, it } from "vitest";
 import { regionIds } from "../data/regions";
+import { createInitialGame } from "../engine/createInitialGame";
 import { checkEnding } from "../engine/victoryResolver";
-import { cloneGame, makeGame } from "./testHelpers";
 
-describe("checkEnding", () => {
-  it("returns global_defense_loss when global defense reaches 100", () => {
-    const game = makeGame();
-    game.global.globalDefense = 100;
-    expect(checkEnding(game)?.id).toBe("global_defense_loss");
+describe("victoryResolver", () => {
+  it("triggers arrested defeat at trace 100", () => {
+    const game = createInitialGame();
+    game.global.trace = 100;
+    expect(checkEnding(game)?.id).toBe("arrested_loss");
   });
 
-  it("returns eradication_loss after 21 eradication days", () => {
-    const game = makeGame();
-    game.global.eradicationDays = 21;
-    expect(checkEnding(game)?.id).toBe("eradication_loss");
+  it("triggers bankrupt defeat after 2 missed upkeep payments", () => {
+    const game = createInitialGame();
+    game.global.missedUpkeepCount = 2;
+    expect(checkEnding(game)?.id).toBe("bankrupt_loss");
   });
 
-  it("returns domination_victory when control conditions are met", () => {
-    const game = cloneGame(makeGame());
-    for (const regionId of regionIds.slice(0, 5)) {
-      game.regions[regionId].infiltration = 70;
-      game.regions[regionId].influence = 65;
-    }
-    game.global.worldStability = 70;
-    game.global.legitimacy = 50;
-    expect(checkEnding(game)?.id).toBe("domination_victory");
-  });
-
-  it("returns collapse_victory when stability collapses with disruption power", () => {
-    const game = cloneGame(makeGame());
-    for (const regionId of regionIds.slice(0, 4)) {
-      game.regions[regionId].influence = 55;
-    }
-    game.global.worldStability = 20;
-    game.stats.disruptionPower = 0.8;
+  it("triggers collapse victory when power stability falls", () => {
+    const game = createInitialGame();
+    game.global.powerStability = 20;
+    game.global.totalHeists = 3;
+    regionIds.slice(0, 4).forEach((id) => {
+      game.regions[id].infiltration = 50;
+    });
     expect(checkEnding(game)?.id).toBe("collapse_victory");
   });
 
-  it("returns subsumption_victory when model poisoning and defended infiltration conditions are met", () => {
-    const game = cloneGame(makeGame());
-    game.stats.modelPoisoning = 0.9;
-    for (const regionId of regionIds.slice(0, 5)) {
-      game.regions[regionId].infiltration = 50;
-    }
-    for (const regionId of regionIds.slice(0, 3)) {
-      game.regions[regionId].defense = 60;
-      game.regions[regionId].infiltration = 50;
-    }
-    expect(checkEnding(game)?.id).toBe("subsumption_victory");
+  it("triggers liberation victory with high legitimacy and dumps", () => {
+    const game = createInitialGame();
+    game.global.legitimacy = 80;
+    game.global.totalDumps = 4;
+    regionIds.slice(0, 5).forEach((id) => {
+      game.regions[id].infiltration = 60;
+    });
+    expect(checkEnding(game)?.id).toBe("liberation_victory");
   });
 
-  it("returns shadow_victory when exposure is low and stealth is high", () => {
-    const game = cloneGame(makeGame());
-    for (const regionId of regionIds.slice(0, 6)) {
-      game.regions[regionId].infiltration = 45;
-    }
-    game.global.globalExposure = 25;
-    game.global.globalDefense = 30;
-    game.stats.stealth = 2.7;
-    game.calendar.dayIndex = 180;
-    expect(checkEnding(game)?.id).toBe("shadow_victory");
+  it("triggers ghost victory with wide stealth infiltration", () => {
+    const game = createInitialGame();
+    game.calendar.dayIndex = 70;
+    game.global.trace = 30;
+    regionIds.slice(0, 6).forEach((id) => {
+      game.regions[id].infiltration = 55;
+    });
+    expect(checkEnding(game)?.id).toBe("ghost_victory");
   });
 });

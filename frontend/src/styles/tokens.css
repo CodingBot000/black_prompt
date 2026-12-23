@@ -1,0 +1,38 @@
+:root {
+  --bg-void: #070a0f;
+  --bg-panel: rgba(11, 16, 25, 0.92);
+  --bg-panel-solid: #0b1019;
+  --bg-elevated: rgba(19, 27, 41, 0.94);
+  --bg-hover: rgba(34, 211, 238, 0.12);
+
+  --border-subtle: rgba(100, 116, 139, 0.28);
+  --border-strong: rgba(56, 189, 248, 0.42);
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent-cyan: #22d3ee;
+  --accent-green: #34d399;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-violet: #a78bfa;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --min-touch: 44px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --app-height: 100dvh;
+
+  --shadow-glow-cyan: 0 0 18px rgba(34, 211, 238, 0.22);
+  --shadow-glow-red: 0 0 18px rgba(239, 68, 68, 0.28);
+  --shadow-glow-amber: 0 0 16px rgba(245, 158, 11, 0.26);
+}

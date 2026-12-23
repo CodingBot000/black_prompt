@@ -1,66 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { regionById } from "../data/regions";
-import {
-  calcCrossSpreadGain,
-  calcDetectionGain,
-  calcInternalInfiltrationGain,
-  calcPurge,
-} from "../engine/formulas";
-import { cloneGame, makeGame } from "./testHelpers";
+import { createInitialGame } from "../engine/createInitialGame";
+import { calcAllianceLevel, calcInternalSpread, calcLocalTraceGain, calcPassiveCredits } from "../engine/formulas";
 
-describe("formulas", () => {
-  it("reduces internal gain when regional defense is high", () => {
-    const game = makeGame("gs_mobilecloud");
-    const region = regionById.gs_mobilecloud;
-    const lowDefense = { ...game.regions.gs_mobilecloud, defense: 5 };
-    const highDefense = { ...game.regions.gs_mobilecloud, defense: 95 };
-
-    expect(calcInternalInfiltrationGain(region, highDefense, game)).toBeLessThan(
-      calcInternalInfiltrationGain(region, lowDefense, game),
-    );
+describe("v2 formulas", () => {
+  it("computes positive internal spread on starting region", () => {
+    const game = createInitialGame({ startRegionId: "gs_mobilecloud" });
+    const gain = calcInternalSpread(regionById.gs_mobilecloud, game.regions.gs_mobilecloud, game);
+    expect(gain).toBeGreaterThan(0);
   });
 
-  it("reduces cross spread when network openness is low", () => {
-    const game = cloneGame(makeGame("gs_mobilecloud"));
-    game.regions.gs_mobilecloud.infiltration = 55;
-    const source = regionById.gs_mobilecloud;
-    const route = source.routes.find((candidate) => candidate.to === "na_cloud");
-    expect(route).toBeDefined();
-    const openTarget = regionById.na_cloud;
-    const closedTarget = { ...openTarget, networkOpenness: 0.1 };
-
-    expect(calcCrossSpreadGain(source, closedTarget, route!, game)).toBeLessThan(
-      calcCrossSpreadGain(source, openTarget, route!, game),
-    );
+  it("reduces trace gain when Shadow-7B is equipped", () => {
+    const base = createInitialGame({ startRegionId: "na_cloud" });
+    base.regions.na_cloud.infiltration = 40;
+    const withShadow = {
+      ...base,
+      models: { ...base.models, ownedModelIds: ["shadow_7b"], equippedModelIds: ["shadow_7b"] },
+    };
+    const baseTrace = calcLocalTraceGain(regionById.na_cloud, base.regions.na_cloud, base);
+    const shadowTrace = calcLocalTraceGain(regionById.na_cloud, withShadow.regions.na_cloud, withShadow);
+    expect(shadowTrace).toBeLessThan(baseTrace);
   });
 
-  it("reduces detection gain when stealth is high", () => {
-    const game = makeGame("na_cloud");
-    const region = regionById.na_cloud;
-    const state = { ...game.regions.na_cloud, infiltration: 45, influence: 10 };
-    const stealthy = cloneGame(game);
-    stealthy.stats.stealth = 4;
-
-    expect(calcDetectionGain(region, state, stealthy)).toBeLessThan(calcDetectionGain(region, state, game));
+  it("maps global trace to alliance levels 0..3", () => {
+    const game = createInitialGame();
+    expect(calcAllianceLevel(game)).toBe(0);
+    game.global.trace = 30;
+    expect(calcAllianceLevel(game)).toBe(1);
+    game.global.trace = 55;
+    expect(calcAllianceLevel(game)).toBe(2);
+    game.global.trace = 80;
+    expect(calcAllianceLevel(game)).toBe(3);
   });
 
-  it("increases purge when detection and defense are both high", () => {
-    const game = makeGame("na_cloud");
-    const quiet = { ...game.regions.na_cloud, infiltration: 60, defense: 20, detection: 10 };
-    const alerted = { ...game.regions.na_cloud, infiltration: 60, defense: 85, detection: 90 };
-
-    expect(calcPurge(alerted, game)).toBeGreaterThan(calcPurge(quiet, game));
-  });
-
-  it("clamps daily formula outputs to expected ranges", () => {
-    const game = cloneGame(makeGame("gs_mobilecloud"));
-    game.stats.propagation = 20;
-    game.stats.stealth = 0;
-    const region = regionById.gs_mobilecloud;
-    const state = { ...game.regions.gs_mobilecloud, infiltration: 1, defense: 0, detection: 100 };
-
-    expect(calcInternalInfiltrationGain(region, state, game)).toBeLessThanOrEqual(1.2);
-    expect(calcDetectionGain(region, state, game)).toBeLessThanOrEqual(1.8);
-    expect(calcPurge({ ...state, defense: 100 }, game)).toBeLessThanOrEqual(2);
+  it("computes passive credits from infiltrated regions", () => {
+    const game = createInitialGame({ startRegionId: "gulf_finnet" });
+    game.regions.gulf_finnet.infiltration = 50;
+    expect(calcPassiveCredits(game)).toBeGreaterThan(2);
   });
 });

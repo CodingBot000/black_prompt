@@ -1,41 +1,36 @@
-import { SAVE_KEY } from "../engine/constants";
-import { isGameState } from "../engine/validation";
+import { SAVE_STORAGE_KEY } from "../engine/constants";
+import { isValidGameState } from "../engine/validation";
 import type { GameState } from "../engine/types";
 
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
-export interface LoadResult {
-  game: GameState | null;
-  errorKey?: string;
-}
-
-export function serializeGame(game: GameState): string {
-  return JSON.stringify(game);
-}
-
-export function parseGameSave(raw: string | null): LoadResult {
-  if (!raw) return { game: null, errorKey: "error.noSave" };
+export function saveGameState(state: GameState): boolean {
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isGameState(parsed)) return { game: null, errorKey: "error.versionMismatch" };
-    return { game: parsed };
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    return { game: null, errorKey: "error.versionMismatch" };
+    return false;
   }
 }
 
-export function saveGame(game: GameState, storage: StorageLike = localStorage): void {
-  storage.setItem(SAVE_KEY, serializeGame(game));
+export function loadGameState(): GameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidGameState(parsed)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
-export function loadGame(storage: StorageLike = localStorage): LoadResult {
-  return parseGameSave(storage.getItem(SAVE_KEY));
+export function hasSavedGame(): boolean {
+  return loadGameState() !== null;
 }
 
-export function clearSavedGame(storage: StorageLike = localStorage): void {
-  storage.removeItem(SAVE_KEY);
+export function clearSavedGame(): void {
+  try {
+    localStorage.removeItem(SAVE_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
 }

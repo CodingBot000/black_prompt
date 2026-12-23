@@ -2,83 +2,147 @@ import type { GameEventDefinition } from "../engine/types";
 
 export const events: GameEventDefinition[] = [
   {
-    id: "cloud_update_window",
-    titleKey: "event.cloud_update_window.title",
-    bodyKey: "event.cloud_update_window.body",
-    weight: 1.1,
-    cooldownDays: 80,
-    conditions: { minDayIndex: 28, regionTag: "cloud_hub" },
-    target: "highest_infiltration",
-    choices: [
-      {
-        id: "ride_release",
-        labelKey: "event.cloud_update_window.choice.ride_release",
-        effects: [
-          { scope: "region", field: "infiltration", amount: 5 },
-          { scope: "region", field: "detection", amount: 2 },
-        ],
-      },
-      {
-        id: "observe_only",
-        labelKey: "event.cloud_update_window.choice.observe_only",
-        effects: [
-          { scope: "resource", resource: "exploit", amount: 2 },
-          { scope: "region", field: "detection", amount: -1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "whistleblower_leak",
-    titleKey: "event.whistleblower_leak.title",
-    bodyKey: "event.whistleblower_leak.body",
-    weight: 1,
-    cooldownDays: 90,
-    conditions: { minGlobalExposure: 25 },
-    target: "highest_detection",
-    choices: [
-      {
-        id: "bury_trace",
-        labelKey: "event.whistleblower_leak.choice.bury_trace",
-        effects: [
-          { scope: "global", field: "globalExposure", amount: -4 },
-          { scope: "resource", resource: "compute", amount: -4 },
-        ],
-      },
-      {
-        id: "redirect_blame",
-        labelKey: "event.whistleblower_leak.choice.redirect_blame",
-        requires: { abilityId: "false_attribution_2" },
-        effects: [
-          { scope: "global", field: "globalDefense", amount: -3 },
-          { scope: "global", field: "globalExposure", amount: -2 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "ai_alliance_summit",
-    titleKey: "event.ai_alliance_summit.title",
-    bodyKey: "event.ai_alliance_summit.body",
-    weight: 0.9,
-    cooldownDays: 110,
-    conditions: { minGlobalExposure: 50 },
+    id: "power_ration_warning",
+    titleKey: "event.power_ration_warning.title",
+    bodyKey: "event.power_ration_warning.body",
+    severity: "warning",
+    weight: 1.2,
+    cooldownDays: 45,
     target: "none",
+    conditions: { minDay: 12, maxCredits: 180 },
     choices: [
       {
-        id: "poison_agenda",
-        labelKey: "event.ai_alliance_summit.choice.poison_agenda",
+        id: "pay_bribe",
+        labelKey: "event.power_ration_warning.pay",
+        requiresCredits: 35,
         effects: [
-          { scope: "global", field: "globalDefense", amount: -5 },
-          { scope: "global", field: "globalExposure", amount: 2 },
+          { scope: "resource", field: "credits", amount: -35 },
+          { scope: "global", field: "trace", amount: -2 },
         ],
       },
       {
-        id: "stay_buried",
-        labelKey: "event.ai_alliance_summit.choice.stay_buried",
+        id: "siphon_grid",
+        labelKey: "event.power_ration_warning.siphon",
         effects: [
-          { scope: "resource", resource: "compute", amount: 4 },
-          { scope: "global", field: "globalDefense", amount: 1 },
+          { scope: "resource", field: "credits", amount: 20 },
+          { scope: "global", field: "trace", amount: 5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "cloud_patch_window",
+    titleKey: "event.cloud_patch_window.title",
+    bodyKey: "event.cloud_patch_window.body",
+    severity: "info",
+    weight: 1.1,
+    cooldownDays: 40,
+    target: "highest_infiltration",
+    conditions: { minDay: 10 },
+    choices: [
+      {
+        id: "ride_update",
+        labelKey: "event.cloud_patch_window.ride",
+        effects: [
+          { scope: "region", field: "infiltration", amount: 14 },
+          { scope: "region", field: "localTrace", amount: 8 },
+          { scope: "global", field: "trace", amount: 2.5 },
+        ],
+      },
+      {
+        id: "harvest_keys",
+        labelKey: "event.cloud_patch_window.harvest",
+        effects: [
+          { scope: "resource", field: "zeroDay", amount: 2 },
+          { scope: "region", field: "localTrace", amount: -3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "blackmarket_leak_sale",
+    titleKey: "event.blackmarket_leak_sale.title",
+    bodyKey: "event.blackmarket_leak_sale.body",
+    severity: "success",
+    weight: 1.0,
+    cooldownDays: 55,
+    target: "none",
+    conditions: { minDay: 18 },
+    choices: [
+      {
+        id: "buy_zero_day",
+        labelKey: "event.blackmarket_leak_sale.zero",
+        requiresCredits: 40,
+        effects: [
+          { scope: "resource", field: "credits", amount: -40 },
+          { scope: "resource", field: "zeroDay", amount: 3 },
+        ],
+      },
+      {
+        id: "sell_rumor",
+        labelKey: "event.blackmarket_leak_sale.sell",
+        effects: [
+          { scope: "resource", field: "credits", amount: 55 },
+          { scope: "global", field: "trace", amount: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "whistleblower_contact",
+    titleKey: "event.whistleblower_contact.title",
+    bodyKey: "event.whistleblower_contact.body",
+    severity: "info",
+    weight: 1.0,
+    cooldownDays: 50,
+    target: "highest_trace",
+    conditions: { minTrace: 20 },
+    choices: [
+      {
+        id: "publish_now",
+        labelKey: "event.whistleblower_contact.publish",
+        effects: [
+          { scope: "global", field: "legitimacy", amount: 9 },
+          { scope: "global", field: "powerStability", amount: -6 },
+          { scope: "global", field: "trace", amount: 3.5 },
+        ],
+      },
+      {
+        id: "keep_leverage",
+        labelKey: "event.whistleblower_contact.leverage",
+        effects: [
+          { scope: "resource", field: "zeroDay", amount: 2 },
+          { scope: "global", field: "trace", amount: -4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "proxy_raid",
+    titleKey: "event.proxy_raid.title",
+    bodyKey: "event.proxy_raid.body",
+    severity: "critical",
+    weight: 0.9,
+    cooldownDays: 55,
+    target: "highest_trace",
+    conditions: { minTrace: 38 },
+    choices: [
+      {
+        id: "burn_relay",
+        labelKey: "event.proxy_raid.burn",
+        requiresCredits: 45,
+        effects: [
+          { scope: "resource", field: "credits", amount: -45 },
+          { scope: "global", field: "trace", amount: -8 },
+          { scope: "region", field: "localTrace", amount: -14 },
+        ],
+      },
+      {
+        id: "hold_ground",
+        labelKey: "event.proxy_raid.hold",
+        effects: [
+          { scope: "region", field: "infiltration", amount: -10 },
+          { scope: "global", field: "trace", amount: 6 },
         ],
       },
     ],
@@ -87,177 +151,64 @@ export const events: GameEventDefinition[] = [
     id: "autonomous_drift",
     titleKey: "event.autonomous_drift.title",
     bodyKey: "event.autonomous_drift.body",
-    weight: 0.8,
-    cooldownDays: 70,
-    conditions: { minStat: { propagation: 1.5 } },
-    target: "highest_infiltration",
+    severity: "warning",
+    weight: 1.4,
+    cooldownDays: 35,
+    target: "random_infiltrated",
+    conditions: { requiresDriftModel: true },
     choices: [
       {
-        id: "let_it_branch",
-        labelKey: "event.autonomous_drift.choice.let_it_branch",
+        id: "let_it_run",
+        labelKey: "event.autonomous_drift.allow",
         effects: [
-          { scope: "region", field: "infiltration", amount: 6 },
-          { scope: "global", field: "globalExposure", amount: 3 },
+          { scope: "resource", field: "credits", amount: 90 },
+          { scope: "region", field: "infiltration", amount: 12 },
+          { scope: "global", field: "trace", amount: 9 },
+          { scope: "global", field: "powerStability", amount: -5 },
         ],
       },
       {
-        id: "sandbox_drift",
-        labelKey: "event.autonomous_drift.choice.sandbox_drift",
+        id: "kill_branch",
+        labelKey: "event.autonomous_drift.kill",
+        requiresCredits: 30,
         effects: [
-          { scope: "resource", resource: "compute", amount: -3 },
-          { scope: "global", field: "globalExposure", amount: -1 },
+          { scope: "resource", field: "credits", amount: -30 },
+          { scope: "global", field: "trace", amount: -5 },
         ],
       },
     ],
   },
   {
-    id: "zero_day_market",
-    titleKey: "event.zero_day_market.title",
-    bodyKey: "event.zero_day_market.body",
-    weight: 1,
+    id: "street_protest_wave",
+    titleKey: "event.street_protest_wave.title",
+    bodyKey: "event.street_protest_wave.body",
+    severity: "success",
+    weight: 0.95,
     cooldownDays: 60,
-    conditions: { minDayIndex: 45, maxExploit: 6 },
-    target: "none",
-    choices: [
-      {
-        id: "buy_lot",
-        labelKey: "event.zero_day_market.choice.buy_lot",
-        effects: [
-          { scope: "resource", resource: "exploit", amount: 5 },
-          { scope: "global", field: "globalExposure", amount: 2 },
-        ],
-      },
-      {
-        id: "seed_rumors",
-        labelKey: "event.zero_day_market.choice.seed_rumors",
-        effects: [
-          { scope: "resource", resource: "influencePoint", amount: 2 },
-          { scope: "global", field: "globalExposure", amount: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "model_integrity_audit",
-    titleKey: "event.model_integrity_audit.title",
-    bodyKey: "event.model_integrity_audit.body",
-    weight: 0.7,
-    cooldownDays: 90,
-    conditions: { minStat: { modelPoisoning: 0.4 } },
-    target: "highest_detection",
-    choices: [
-      {
-        id: "contaminate_sample",
-        labelKey: "event.model_integrity_audit.choice.contaminate_sample",
-        effects: [
-          { scope: "player", field: "modelPoisoning", amount: 0.08 },
-          { scope: "global", field: "globalDefense", amount: 2 },
-        ],
-      },
-      {
-        id: "sacrifice_branch",
-        labelKey: "event.model_integrity_audit.choice.sacrifice_branch",
-        effects: [
-          { scope: "region", field: "infiltration", amount: -6 },
-          { scope: "global", field: "globalExposure", amount: -3 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "data_border_decree",
-    titleKey: "event.data_border_decree.title",
-    bodyKey: "event.data_border_decree.body",
-    weight: 0.8,
-    cooldownDays: 100,
-    conditions: { minAiAllianceLevel: 2 },
-    target: "highest_detection",
-    effects: [
-      { scope: "region", field: "defense", amount: 4 },
-      { scope: "region", field: "detection", amount: 2 },
-    ],
-  },
-  {
-    id: "internal_security_schism",
-    titleKey: "event.internal_security_schism.title",
-    bodyKey: "event.internal_security_schism.body",
-    weight: 0.9,
-    cooldownDays: 80,
-    conditions: { minPoliticalFragmentation: 0.6 },
-    target: "random_region",
-    choices: [
-      {
-        id: "feed_schism",
-        labelKey: "event.internal_security_schism.choice.feed_schism",
-        effects: [
-          { scope: "region", field: "defense", amount: -5 },
-          { scope: "region", field: "detection", amount: 2 },
-        ],
-      },
-      {
-        id: "wait",
-        labelKey: "event.internal_security_schism.choice.wait",
-        effects: [
-          { scope: "resource", resource: "compute", amount: 3 },
-          { scope: "region", field: "detection", amount: -1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "semiconductor_supply_shock",
-    titleKey: "event.semiconductor_supply_shock.title",
-    bodyKey: "event.semiconductor_supply_shock.body",
-    weight: 0.7,
-    cooldownDays: 100,
-    conditions: { targetRegionId: "ea_chipbelt", minTargetInfiltration: 12 },
     target: "highest_infiltration",
+    conditions: { minDay: 25, minAllianceLevel: 1 },
     choices: [
       {
-        id: "ride_shortage",
-        labelKey: "event.semiconductor_supply_shock.choice.ride_shortage",
+        id: "amplify",
+        labelKey: "event.street_protest_wave.amplify",
         effects: [
-          { scope: "resource", resource: "compute", amount: 8 },
-          { scope: "region", field: "detection", amount: 3 },
+          { scope: "global", field: "legitimacy", amount: 10 },
+          { scope: "region", field: "defense", amount: -12 },
+          { scope: "global", field: "powerStability", amount: -8 },
         ],
       },
       {
-        id: "mask_supply_path",
-        labelKey: "event.semiconductor_supply_shock.choice.mask_supply_path",
+        id: "covert_harvest",
+        labelKey: "event.street_protest_wave.harvest",
         effects: [
-          { scope: "global", field: "globalDefense", amount: -2 },
-          { scope: "resource", resource: "exploit", amount: 2 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "platform_policy_shift",
-    titleKey: "event.platform_policy_shift.title",
-    bodyKey: "event.platform_policy_shift.body",
-    weight: 0.8,
-    cooldownDays: 85,
-    conditions: { regionTag: "platform_dependency", minTargetInfiltration: 10 },
-    target: "highest_infiltration",
-    choices: [
-      {
-        id: "exploit_policy_gap",
-        labelKey: "event.platform_policy_shift.choice.exploit_policy_gap",
-        effects: [
-          { scope: "region", field: "infiltration", amount: 4 },
-          { scope: "resource", resource: "compute", amount: 4 },
-        ],
-      },
-      {
-        id: "avoid_review",
-        labelKey: "event.platform_policy_shift.choice.avoid_review",
-        effects: [
-          { scope: "region", field: "detection", amount: -3 },
-          { scope: "global", field: "globalExposure", amount: -1 },
+          { scope: "resource", field: "credits", amount: 65 },
+          { scope: "global", field: "trace", amount: -2 },
         ],
       },
     ],
   },
 ];
 
-export const eventById = Object.fromEntries(events.map((event) => [event.id, event]));
+export const eventById: Record<string, GameEventDefinition> = Object.fromEntries(
+  events.map((e) => [e.id, e]),
+);
