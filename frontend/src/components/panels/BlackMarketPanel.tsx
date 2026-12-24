@@ -2,6 +2,7 @@ import { models } from "../../data/models";
 import { getHardwareModifiers, getModelCost, getVramUsed } from "../../engine/selectors";
 import type { GameState, LocaleCode } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { ModelCategoryIcon } from "../common/GameIcons";
 import { ProgressBar } from "../common/ProgressBar";
 import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
@@ -76,11 +77,16 @@ export function BlackMarketPanel({
             used + model.vramGB <= hw.effectiveVramMaxGB;
 
           return (
-            <article key={model.id} className={`item-card ${equipped ? "is-equipped" : ""}`}>
+            <article key={model.id} className={`item-card model-card cat-border-${model.category} ${equipped ? "is-equipped" : ""}`}>
               <div className="item-top">
-                <div>
-                  <span className={`cat-chip cat-${model.category}`}>{t(`model.cat.${model.category}`, {}, locale)}</span>
-                  <h4 className="item-title mono">{model.name}</h4>
+                <div className="item-title-with-icon">
+                  <span className={`emblem-box cat-${model.category}`}>
+                    <ModelCategoryIcon category={model.category} size={18} />
+                  </span>
+                  <div>
+                    <span className={`cat-chip cat-${model.category}`}>{t(`model.cat.${model.category}`, {}, locale)}</span>
+                    <h4 className="item-title mono">{model.name}</h4>
+                  </div>
                 </div>
                 <span className="vram-badge mono">{model.vramGB} GB</span>
               </div>

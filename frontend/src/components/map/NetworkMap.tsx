@@ -26,6 +26,11 @@ interface RouteEdge {
   y1: number;
   x2: number;
   y2: number;
+  cx: number;
+  cy: number;
+  pathD: string;
+  midX: number;
+  midY: number;
 }
 
 export function NetworkMap({
@@ -50,7 +55,7 @@ export function NetworkMap({
     origY: 0,
   });
 
-  // Deduplicate undirected route pairs so lines render cleanly
+  // Deduplicate undirected route pairs and compute smooth Bezier curves
   const edges = useMemo<RouteEdge[]>(() => {
     const seen = new Set<string>();
     const list: RouteEdge[] = [];
@@ -60,14 +65,32 @@ export function NetworkMap({
         if (seen.has(pair)) continue;
         seen.add(pair);
         const target = regionById[route.to];
+        const x1 = region.mapPosition.x;
+        const y1 = region.mapPosition.y;
+        const x2 = target.mapPosition.x;
+        const y2 = target.mapPosition.y;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const curveOffset = Math.min(8, len * 0.16) * (list.length % 2 === 0 ? -1 : 1);
+        const cx = (x1 + x2) / 2 - (dy / len) * curveOffset;
+        const cy = (y1 + y2) / 2 + (dx / len) * curveOffset;
+        // Quadratic Bezier point at t = 0.5
+        const midX = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
+        const midY = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
         list.push({
           key: pair,
           from: region.id,
           to: route.to,
-          x1: region.mapPosition.x,
-          y1: region.mapPosition.y,
-          x2: target.mapPosition.x,
-          y2: target.mapPosition.y,
+          x1,
+          y1,
+          x2,
+          y2,
+          cx,
+          cy,
+          pathD: `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`,
+          midX,
+          midY,
         });
       }
     }
@@ -137,13 +160,19 @@ export function NetworkMap({
         }}
       >
         <img
-          src="/world-map-placeholder.svg"
+          src="/world-map-bg.jpg"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.src.endsWith("world-map-placeholder.svg")) {
+              img.src = "/world-map-placeholder.svg";
+            }
+          }}
           alt="World network map"
           className="network-map-bg"
           draggable={false}
         />
 
-        {/* Dynamic SVG routes & moving packets */}
+        {/* Dynamic curved SVG routes & moving glowing packets */}
         <svg className="network-routes-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
           {edges.map((edge) => {
             const a = game.regions[edge.from];
@@ -151,16 +180,12 @@ export function NetworkMap({
             const locked = a.lockdown || b.lockdown;
             const active = !locked && (a.infiltration >= 10 || b.infiltration >= 10);
             const strong = !locked && a.infiltration >= 25 && b.infiltration >= 25;
-            const midX = (edge.x1 + edge.x2) / 2;
-            const midY = (edge.y1 + edge.y2) / 2;
 
             return (
               <g key={edge.key}>
-                <line
-                  x1={edge.x1}
-                  y1={edge.y1}
-                  x2={edge.x2}
-                  y2={edge.y2}
+                <path
+                  d={edge.pathD}
+                  fill="none"
                   className={[
                     "route-line",
                     locked ? "is-lockdown" : strong ? "is-strong" : active ? "is-active" : "",
@@ -169,18 +194,30 @@ export function NetworkMap({
                     .join(" ")}
                 />
                 {active ? (
-                  <line
-                    x1={edge.x1}
-                    y1={edge.y1}
-                    x2={edge.x2}
-                    y2={edge.y2}
-                    className={`route-packet ${strong ? "is-strong" : ""}`}
-                  />
+                  <>
+                    <path
+                      d={edge.pathD}
+                      fill="none"
+                      className={`route-packet ${strong ? "is-strong" : ""}`}
+                    />
+                    <circle
+                      r={strong ? 0.72 : 0.56}
+                      fill={strong ? "#34d399" : "#38bdf8"}
+                      className="route-dot"
+                    >
+                      <animateMotion
+                        dur={strong ? "2.4s" : "3.6s"}
+                        repeatCount="indefinite"
+                        path={edge.pathD}
+                      />
+                    </circle>
+                  </>
                 ) : null}
                 {locked ? (
-                  <g className="route-lock-x" transform={`translate(${midX}, ${midY})`}>
-                    <line x1="-1.1" y1="-1.1" x2="1.1" y2="1.1" />
-                    <line x1="1.1" y1="-1.1" x2="-1.1" y2="1.1" />
+                  <g className="route-lock-x" transform={`translate(${edge.midX}, ${edge.midY})`}>
+                    <circle r="1.7" fill="#0f172a" stroke="#f87171" strokeWidth="0.35" />
+                    <line x1="-0.8" y1="-0.8" x2="0.8" y2="0.8" />
+                    <line x1="0.8" y1="-0.8" x2="-0.8" y2="0.8" />
                   </g>
                 ) : null}
               </g>

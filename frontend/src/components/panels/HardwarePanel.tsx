@@ -2,6 +2,7 @@ import { hardwareList } from "../../data/hardware";
 import { getHardwareCost, getHardwareModifiers } from "../../engine/selectors";
 import type { GameState, HardwareKey, LocaleCode } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { HardwareIcon } from "../common/GameIcons";
 import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface HardwarePanelProps {
@@ -39,7 +40,19 @@ export function HardwarePanel({ game, locale, onUpgrade }: HardwarePanelProps) {
           return (
             <article key={def.key} className="item-card">
               <div className="item-top">
-                <h4 className="item-title">{t(def.nameKey, {}, locale)}</h4>
+                <div className="item-title-with-icon">
+                  <span className="emblem-box is-hw">
+                    <HardwareIcon type={def.key} size={18} />
+                  </span>
+                  <div>
+                    <h4 className="item-title">{t(def.nameKey, {}, locale)}</h4>
+                    <div className="level-pips" aria-label={`Level ${curLevel} of 5`}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <span key={n} className={`pip ${n <= curLevel ? "is-filled" : ""}`} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
                 <span className="vram-badge mono">Lv.{curLevel}</span>
               </div>
               <p className="item-desc">{t(def.descriptionKey, {}, locale)}</p>

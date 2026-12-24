@@ -4,6 +4,7 @@ import { regionById } from "../../data/regions";
 import { canReachRegion } from "../../engine/selectors";
 import type { GameState, LocaleCode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { OperationIcon } from "../common/GameIcons";
 import { ProgressBar } from "../common/ProgressBar";
 import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
@@ -113,7 +114,7 @@ export function NodeDetailPanel({
           disabled={!canBreach}
           onClick={() => onBreach(regionId)}
         >
-          <span className="op-name">{t(breachOp.nameKey, {}, locale)}</span>
+          <span className="op-name op-name-icon"><OperationIcon op="breach" size={13} />{t(breachOp.nameKey, {}, locale)}</span>
           <span className="op-effect">침투율↑ · 망분리 해제</span>
           <span className="op-cost mono">
             {st.breachCooldownDays > 0
@@ -134,7 +135,7 @@ export function NodeDetailPanel({
           disabled={!canHeist}
           onClick={() => onOpenHeist(regionId)}
         >
-          <span className="op-name">{t("op.heist.name", {}, locale)}</span>
+          <span className="op-name op-name-icon"><OperationIcon op="heist" size={13} />{t("op.heist.name", {}, locale)}</span>
           <span className="op-effect">타이밍 맞춰 자금 탈취</span>
           <span className="op-cost mono">
             {st.heistCooldownDays > 0
@@ -151,7 +152,7 @@ export function NodeDetailPanel({
           disabled={!canFalseFlag}
           onClick={() => onFalseFlag(regionId)}
         >
-          <span className="op-name">{t(falseFlagOp.nameKey, {}, locale)}</span>
+          <span className="op-name op-name-icon"><OperationIcon op="false_flag" size={13} />{t(falseFlagOp.nameKey, {}, locale)}</span>
           <span className="op-effect">흔적 위장 · 추적 감소</span>
           <span className="op-cost mono">
             {game.global.falseFlagCooldownDays > 0
@@ -170,7 +171,7 @@ export function NodeDetailPanel({
           disabled={!canDump}
           onClick={() => onDump(regionId)}
         >
-          <span className="op-name">{t(dumpOp.nameKey, {}, locale)}</span>
+          <span className="op-name op-name-icon"><OperationIcon op="dump" size={13} />{t(dumpOp.nameKey, {}, locale)}</span>
           <span className="op-effect">지지↑ · 방어↓ · 체제↓</span>
           <span className="op-cost mono">
             {st.dumpCooldownDays > 0

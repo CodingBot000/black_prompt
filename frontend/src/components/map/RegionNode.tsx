@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { LocaleCode, RegionDefinition, RegionRuntimeState } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { RoleIcon } from "../common/GameIcons";
 
 interface RegionNodeProps {
   region: RegionDefinition;
@@ -61,7 +62,10 @@ export function RegionNode({
       aria-label={`${t(region.nameKey, {}, locale)} ${infPct}%`}
     >
       <span className="node-ring">
-        <span className={`node-core mono ${infPct === 0 ? "is-zero" : ""}`}>{infPct}%</span>
+        <span className={`node-core mono ${infPct === 0 ? "is-zero" : ""}`}>
+          <RoleIcon role={region.role} size={11} className="node-role-icon" />
+          <span>{infPct}%</span>
+        </span>
       </span>
       <span className="node-label">
         <span className="node-role">{t(region.badgeKey, {}, locale)}</span>
