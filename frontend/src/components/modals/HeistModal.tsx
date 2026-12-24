@@ -119,6 +119,12 @@ export function HeistModal({ game, regionId, locale, onExecute, onClose }: Heist
             <div className="lock-cursor" style={{ left: `${cursor}%` }} />
           </div>
 
+          <div className="lock-legend mono">
+            <span className="text-green">초록 PERFECT: 수익×1.45 / 추적×0.65</span>
+            <span className="text-amber">주황 GOOD: 수익×1.1</span>
+            <span className="text-red">바깥 MISS: 수익×0.65 / 경보</span>
+          </div>
+
           {lockedResult ? (
             <div className={`lock-result ${lockedResult.tone}`}>{lockedResult.label}</div>
           ) : (

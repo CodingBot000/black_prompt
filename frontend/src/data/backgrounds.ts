@@ -19,7 +19,7 @@ export const hackerBackgrounds: HackerBackground[] = [
     id: "ghost",
     name: "은닉가",
     tag: "저추적",
-    summary: "Shadow-7B 기본 장착으로 시작. 들키지 않고 조용히 퍼뜨리는 플레이.",
+    summary: "Shadow-7B(추적 상승 -25%) 기본 장착으로 시작. 들키지 않고 조용히 퍼뜨리는 플레이.",
     bonusCredits: 0,
     bonusZeroDay: 1,
     bonusLegitimacy: 0,

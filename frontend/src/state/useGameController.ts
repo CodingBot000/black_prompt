@@ -64,10 +64,10 @@ export function useGameController() {
 
   const pushToast = useCallback((text: string, tone: ToastItem["tone"] = "info") => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    setToasts([{ id, text, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 2200);
+    }, 1800);
   }, []);
 
   const spawnMapFx = useCallback(

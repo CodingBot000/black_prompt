@@ -19,7 +19,11 @@ export function HardwarePanel({ game, locale, onUpgrade }: HardwarePanelProps) {
         <div className="banner-inline is-green">
           동아시아 반도체 벨트 할인 적용 (-{Math.round(hw.hardwareDiscount * 100)}%)
         </div>
-      ) : null}
+      ) : (
+        <div className="banner-inline is-muted">
+          동아시아 반도체 벨트 35%+ 침투 시 장비 비용 -14% 할인
+        </div>
+      )}
 
       <div className="card-list">
         {hardwareList.map((def) => {
@@ -45,7 +49,7 @@ export function HardwarePanel({ game, locale, onUpgrade }: HardwarePanelProps) {
                   {nextSpec ? ` → ${t(nextSpec.effectTextKey, {}, locale)}` : ""}
                 </span>
                 {nextSpec && nextSpec.upkeepAdd > 0 ? (
-                  <span className="tag-con">유지비 +₵{nextSpec.upkeepAdd}</span>
+                  <span className="tag-con">15일마다 유지비 +₵{nextSpec.upkeepAdd}</span>
                 ) : null}
               </div>
               <div className="item-foot">

@@ -69,19 +69,25 @@ export function NodeDetailPanel({
 
       <div className="metric-list">
         <div className="metric-row">
-          <span>{t("stat.infiltration", {}, locale)}</span>
+          <span>
+            {t("stat.infiltration", {}, locale)} <small className="metric-hint">높을수록 수익↑ · 50%+ 장악</small>
+          </span>
           <span className="mono">{Math.round(st.infiltration)}%</span>
         </div>
         <ProgressBar value={st.infiltration} tone={st.infiltration >= 50 ? "green" : "cyan"} compact />
 
         <div className="metric-row">
-          <span>{t("stat.localTrace", {}, locale)}</span>
+          <span>
+            {t("stat.localTrace", {}, locale)} <small className="metric-hint">높으면 망 분리(차단) 발동</small>
+          </span>
           <span className="mono">{Math.round(st.localTrace)}%</span>
         </div>
         <ProgressBar value={st.localTrace} tone={st.localTrace >= 45 ? "red" : "amber"} compact />
 
         <div className="metric-row">
-          <span>{t("stat.defense", {}, locale)}</span>
+          <span>
+            {t("stat.defense", {}, locale)} <small className="metric-hint">침투 저항 · 폭로로 약화</small>
+          </span>
           <span className="mono">{Math.round(st.defense)} / 100</span>
         </div>
         <ProgressBar value={st.defense} tone="violet" compact />
@@ -108,6 +114,7 @@ export function NodeDetailPanel({
           onClick={() => onBreach(regionId)}
         >
           <span className="op-name">{t(breachOp.nameKey, {}, locale)}</span>
+          <span className="op-effect">침투율↑ · 망분리 해제</span>
           <span className="op-cost mono">
             {st.breachCooldownDays > 0
               ? `${st.breachCooldownDays}일 대기`
@@ -128,6 +135,7 @@ export function NodeDetailPanel({
           onClick={() => onOpenHeist(regionId)}
         >
           <span className="op-name">{t("op.heist.name", {}, locale)}</span>
+          <span className="op-effect">타이밍 맞춰 자금 탈취</span>
           <span className="op-cost mono">
             {st.heistCooldownDays > 0
               ? `${st.heistCooldownDays}일 대기`
@@ -144,6 +152,7 @@ export function NodeDetailPanel({
           onClick={() => onFalseFlag(regionId)}
         >
           <span className="op-name">{t(falseFlagOp.nameKey, {}, locale)}</span>
+          <span className="op-effect">흔적 위장 · 추적 감소</span>
           <span className="op-cost mono">
             {game.global.falseFlagCooldownDays > 0
               ? `${game.global.falseFlagCooldownDays}일 대기`
@@ -162,6 +171,7 @@ export function NodeDetailPanel({
           onClick={() => onDump(regionId)}
         >
           <span className="op-name">{t(dumpOp.nameKey, {}, locale)}</span>
+          <span className="op-effect">지지↑ · 방어↓ · 체제↓</span>
           <span className="op-cost mono">
             {st.dumpCooldownDays > 0
               ? `${st.dumpCooldownDays}일 대기`

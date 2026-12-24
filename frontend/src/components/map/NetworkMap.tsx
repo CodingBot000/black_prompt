@@ -224,6 +224,7 @@ export function NetworkMap({
 
       {/* Subtle ring color legend */}
       <div className="map-legend" aria-hidden="true">
+        <span className="legend-key">원 % = 침투율</span>
         <span><i className="dot is-idle" />미침투</span>
         <span><i className="dot is-cyan" />침투중</span>
         <span><i className="dot is-green" />장악(50%+)</span>

@@ -49,9 +49,13 @@ export function BlackMarketPanel({
           {game.models.swapCooldownDays > 0 ? (
             <span className="text-amber">{t("ui.swapCooldown", { days: game.models.swapCooldownDays }, locale)}</span>
           ) : (
-            <span className="text-muted">오픈소스 모델 장착/교체 가능</span>
+            <span className="text-muted">과부하 ON: 15일 유지비 +₵16 · 추적 +25%</span>
           )}
-          {shadowDiscount ? <span className="text-green">섀도 루트 -12% 할인 중</span> : null}
+          {shadowDiscount ? (
+            <span className="text-green">섀도 루트 -12% 할인 중</span>
+          ) : (
+            <span className="text-muted">섀도 루트 35%+ 시 -12%</span>
+          )}
         </div>
       </div>
 

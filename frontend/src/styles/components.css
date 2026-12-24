@@ -120,8 +120,37 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+.metric-hint {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 3px;
+}
+
+.op-effect {
+  font-size: 10px;
+  color: var(--text-secondary);
+  opacity: 0.9;
+}
+
+.banner-inline.is-muted {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.lock-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
 }
 
 .mini-meta {
@@ -692,11 +721,11 @@
   color: #031018;
 }
 
-/* Toasts */
+/* Toasts — compact single pill inside top area of map so it never covers operation buttons */
 .toast-stack {
   position: fixed;
-  top: auto;
-  bottom: calc(14px + var(--safe-bottom));
+  top: calc(74px + var(--safe-top));
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -704,6 +733,12 @@
   gap: 6px;
   z-index: 60;
   pointer-events: none;
+}
+
+@media (orientation: portrait) and (max-width: 1023px) {
+  .toast-stack {
+    top: calc(108px + var(--safe-top));
+  }
 }
 
 .toast-item {
