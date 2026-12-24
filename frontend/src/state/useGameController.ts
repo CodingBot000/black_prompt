@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import type { HackerBackgroundId } from "../data/backgrounds";
+import { regionById } from "../data/regions";
+import type { MapFxItem } from "../components/map/MapEffectsLayer";
 import { executeBreach, executeDump, executeFalseFlag, executeHeist } from "../engine/actionResolver";
 import { claimBubble, spawnTutorialCreditsBubble, tickBubbles } from "../engine/bubbleResolver";
 import { tutorialSteps } from "../data/tutorialSteps";
@@ -44,6 +47,8 @@ export function useGameController() {
     return createInitialUi(saved ? saved.startRegionId : "gs_mobilecloud", !saved);
   });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [mapEffects, setMapEffects] = useState<MapFxItem[]>([]);
+  const [shaking, setShaking] = useState(false);
   const [guideProgress, setGuideProgress] = useState({
     hasSelectedNode: false,
     hasClaimedBubble: false,
@@ -64,6 +69,21 @@ export function useGameController() {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 2200);
   }, []);
+
+  const spawnMapFx = useCallback(
+    (x: number, y: number, text: string, tone: MapFxItem["tone"], triggerShake = false) => {
+      const id = `fx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      setMapEffects((prev) => [...prev.slice(-5), { id, x, y, text, tone }]);
+      window.setTimeout(() => {
+        setMapEffects((prev) => prev.filter((item) => item.id !== id));
+      }, 1150);
+      if (triggerShake) {
+        setShaking(true);
+        window.setTimeout(() => setShaking(false), 320);
+      }
+    },
+    [],
+  );
 
   const applyResult = useCallback(
     (result: ResolverResult) => {
@@ -124,10 +144,11 @@ export function useGameController() {
   }, [game.ending, game.pendingEvent]);
 
   const startNewGame = useCallback(
-    (startRegionId: RegionId) => {
+    (startRegionId: RegionId, backgroundId: HackerBackgroundId = "ghost") => {
       const fresh = createInitialGame({
         seed: Math.floor(Date.now() % 2147483647),
         startRegionId,
+        backgroundId,
       });
       setGame(fresh);
       saveGameState(fresh);
@@ -176,43 +197,81 @@ export function useGameController() {
 
   const handleClaimBubble = useCallback(
     (bubbleId: string) => {
-      const ok = applyResult(claimBubble(game, bubbleId));
-      if (ok) {
+      const bubble = game.bubbles.find((b) => b.id === bubbleId);
+      const res = claimBubble(game, bubbleId);
+      const ok = applyResult(res);
+      if (ok && bubble) {
+        spawnMapFx(
+          bubble.x,
+          bubble.y,
+          bubble.kind === "credits" ? `+₵${bubble.value}` : bubble.kind === "zeroDay" ? `+${bubble.value} ZD` : "차단!",
+          bubble.kind === "credits" ? "amber" : bubble.kind === "zeroDay" ? "cyan" : "green",
+        );
         setGuideProgress((prev) => (prev.hasClaimedBubble ? prev : { ...prev, hasClaimedBubble: true }));
       }
       return ok;
     },
-    [game, applyResult],
+    [game, applyResult, spawnMapFx],
   );
 
   const handleBreach = useCallback(
     (regionId: RegionId) => {
-      const ok = applyResult(executeBreach(game, regionId));
+      const res = executeBreach(game, regionId);
+      const ok = applyResult(res);
       if (ok) {
+        const pos = regionById[regionId].mapPosition;
+        spawnMapFx(pos.x, pos.y, res.toast?.text ?? "침투!", "cyan");
         setGuideProgress((prev) => (prev.hasBreached ? prev : { ...prev, hasBreached: true }));
       }
       return ok;
     },
-    [game, applyResult],
+    [game, applyResult, spawnMapFx],
   );
 
   const handleHeist = useCallback(
-    (regionId: RegionId, tier: HeistTier) => {
-      const ok = applyResult(executeHeist(game, regionId, tier));
-      if (ok) closeModal();
+    (regionId: RegionId, tier: HeistTier, creditsMult = 1, traceMult = 1) => {
+      const res = executeHeist(game, regionId, tier, creditsMult, traceMult);
+      const ok = applyResult(res);
+      if (ok) {
+        const pos = regionById[regionId].mapPosition;
+        spawnMapFx(
+          pos.x,
+          pos.y,
+          res.toast?.text ?? "탈취!",
+          tier === "vault" ? "red" : "amber",
+          tier === "vault" || traceMult > 1.2,
+        );
+        closeModal();
+      }
       return ok;
     },
-    [game, applyResult, closeModal],
+    [game, applyResult, closeModal, spawnMapFx],
   );
 
   const handleFalseFlag = useCallback(
-    (regionId: RegionId) => applyResult(executeFalseFlag(game, regionId)),
-    [game, applyResult],
+    (regionId: RegionId) => {
+      const res = executeFalseFlag(game, regionId);
+      const ok = applyResult(res);
+      if (ok) {
+        const pos = regionById[regionId].mapPosition;
+        spawnMapFx(pos.x, pos.y, res.toast?.text ?? "위장!", "violet");
+      }
+      return ok;
+    },
+    [game, applyResult, spawnMapFx],
   );
 
   const handleDump = useCallback(
-    (regionId: RegionId) => applyResult(executeDump(game, regionId)),
-    [game, applyResult],
+    (regionId: RegionId) => {
+      const res = executeDump(game, regionId);
+      const ok = applyResult(res);
+      if (ok) {
+        const pos = regionById[regionId].mapPosition;
+        spawnMapFx(pos.x, pos.y, "폭로!", "green", true);
+      }
+      return ok;
+    },
+    [game, applyResult, spawnMapFx],
   );
 
   const handleUpgradeHardware = useCallback(
@@ -354,6 +413,8 @@ export function useGameController() {
     game,
     ui: uiWithEffectiveModal,
     toasts,
+    mapEffects,
+    shaking,
     guideProgress,
     tutorial,
     isTutorialStepDone,

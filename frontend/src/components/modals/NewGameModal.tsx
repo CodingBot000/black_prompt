@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hackerBackgrounds, type HackerBackgroundId } from "../../data/backgrounds";
 import { regions } from "../../data/regions";
 import type { LocaleCode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
@@ -7,18 +8,38 @@ import { Modal } from "../common/Modal";
 interface NewGameModalProps {
   defaultRegionId: RegionId;
   locale: LocaleCode;
-  onStart: (regionId: RegionId) => void;
+  onStart: (regionId: RegionId, backgroundId: HackerBackgroundId) => void;
   onClose?: () => void;
 }
 
 export function NewGameModal({ defaultRegionId, locale, onStart, onClose }: NewGameModalProps) {
+  const [backgroundId, setBackgroundId] = useState<HackerBackgroundId>("ghost");
   const [selected, setSelected] = useState<RegionId>(defaultRegionId);
 
   return (
     <Modal title={t("app.title", {}, locale)} onClose={onClose} wide>
       <p className="modal-lead">{t("app.subtitle", {}, locale)}</p>
-      <p className="modal-sub">{t("ui.chooseStartRegion", {}, locale)}</p>
 
+      <p className="modal-sub">1. 해커 배경 선택 (플레이 스타일)</p>
+      <div className="bg-grid">
+        {hackerBackgrounds.map((bg) => (
+          <button
+            key={bg.id}
+            type="button"
+            className={`start-region-card ${backgroundId === bg.id ? "is-selected" : ""}`}
+            onClick={() => {
+              setBackgroundId(bg.id);
+              setSelected(bg.defaultRegionId);
+            }}
+          >
+            <span className="role-chip">{bg.tag}</span>
+            <strong>{bg.name}</strong>
+            <span className="start-region-desc">{bg.summary}</span>
+          </button>
+        ))}
+      </div>
+
+      <p className="modal-sub">2. {t("ui.chooseStartRegion", {}, locale)}</p>
       <div className="start-region-grid">
         {regions.slice(0, 6).map((region) => (
           <button
@@ -35,7 +56,7 @@ export function NewGameModal({ defaultRegionId, locale, onStart, onClose }: NewG
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="primary-cta" onClick={() => onStart(selected)}>
+        <button type="button" className="primary-cta" onClick={() => onStart(selected, backgroundId)}>
           {t("ui.startSelected", {}, locale)}
         </button>
       </div>

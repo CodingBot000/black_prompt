@@ -336,7 +336,7 @@
 
 .map-alert-banner {
   position: absolute;
-  top: 10px;
+  top: 32px;
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 12px;
@@ -349,4 +349,162 @@
   z-index: 8;
   pointer-events: none;
   white-space: nowrap;
+}
+
+/* Live News Ticker */
+.news-ticker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: rgba(6, 10, 18, 0.86);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.news-ticker.is-urgent {
+  border-bottom-color: rgba(239, 68, 68, 0.55);
+  background: rgba(24, 8, 12, 0.9);
+}
+
+.ticker-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  flex-shrink: 0;
+}
+
+.ticker-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Screen Shake */
+.network-map-viewport.is-shaking {
+  animation: microShake 280ms ease;
+}
+
+@keyframes microShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(2px, 2px); }
+}
+
+/* Forbidden PoisonCore-X atmosphere */
+.network-map-viewport.is-poisoned::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(167, 139, 250, 0.14) 100%);
+}
+
+/* AI Radar Sweep */
+.radar-sweep {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 3;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(239, 68, 68, 0.11) 28deg, transparent 42deg);
+  animation: radarSpin 8s linear infinite;
+}
+
+.radar-sweep.level-2 {
+  animation-duration: 5.5s;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(239, 68, 68, 0.16) 32deg, transparent 48deg);
+}
+
+.radar-sweep.level-3 {
+  animation-duration: 3.6s;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(239, 68, 68, 0.22) 38deg, transparent 54deg);
+}
+
+@keyframes radarSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Crisis Vignette */
+.crisis-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: inset 0 0 70px rgba(239, 68, 68, 0.42);
+  animation: crisisPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes crisisPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* Shockwave & Floating Pop Texts */
+.map-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.map-fx-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.fx-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--fx-color);
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: shockwaveExpand 760ms ease-out forwards;
+}
+
+.fx-float {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--fx-color);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  animation: floatUpFade 1100ms ease-out forwards;
+}
+
+.map-fx-anchor.tone-cyan { --fx-color: var(--accent-cyan); }
+.map-fx-anchor.tone-green { --fx-color: var(--accent-green); }
+.map-fx-anchor.tone-amber { --fx-color: var(--accent-amber); }
+.map-fx-anchor.tone-red { --fx-color: var(--accent-red); }
+.map-fx-anchor.tone-violet { --fx-color: var(--accent-violet); }
+
+@keyframes shockwaveExpand {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
+}
+
+@keyframes floatUpFade {
+  0% { transform: translate(-50%, -30%); opacity: 1; }
+  100% { transform: translate(-50%, -210%); opacity: 0; }
 }

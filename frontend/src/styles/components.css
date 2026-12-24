@@ -517,6 +517,88 @@
   gap: 8px;
 }
 
+.bg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+/* Heist Timing Lock Minigame */
+.heist-lock-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lock-track {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+
+.lock-zone-good {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(245, 158, 11, 0.34);
+}
+
+.lock-zone-perfect {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(52, 211, 153, 0.58);
+  border-left: 1px solid var(--accent-green);
+  border-right: 1px solid var(--accent-green);
+}
+
+.lock-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  transform: translateX(-50%);
+  background: #ffffff;
+  box-shadow: 0 0 12px #ffffff;
+}
+
+.lock-fire-btn {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #d97706, #f59e0b);
+  border-color: #fde68a;
+  color: #160c02;
+}
+
+.lock-result {
+  text-align: center;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.lock-result.is-green {
+  background: rgba(52, 211, 153, 0.2);
+  color: #a7f3d0;
+  border: 1px solid var(--accent-green);
+}
+.lock-result.is-amber {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border: 1px solid var(--accent-amber);
+}
+.lock-result.is-red {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+  border: 1px solid var(--accent-red);
+}
+
 .start-region-card {
   display: flex;
   flex-direction: column;

@@ -1,3 +1,4 @@
+import { hackerBackgrounds, type HackerBackgroundId } from "../data/backgrounds";
 import { regionById, regionIds } from "../data/regions";
 import { GAME_VERSION, UPKEEP_CYCLE_DAYS } from "./constants";
 import { formatStartDateISO } from "./date";
@@ -7,12 +8,14 @@ import type { GameState, RegionId, RegionRuntimeState } from "./types";
 export interface CreateInitialGameOptions {
   seed?: number;
   startRegionId?: RegionId;
+  backgroundId?: HackerBackgroundId;
   baseDate?: Date;
 }
 
 export function createInitialGame(options: CreateInitialGameOptions = {}): GameState {
   const seed = options.seed ?? 20261224;
-  const startRegionId: RegionId = options.startRegionId ?? "gs_mobilecloud";
+  const bg = hackerBackgrounds.find((b) => b.id === options.backgroundId) ?? null;
+  const startRegionId: RegionId = options.startRegionId ?? bg?.defaultRegionId ?? "gs_mobilecloud";
   const startDateISO = formatStartDateISO(options.baseDate ?? new Date("2026-12-24"));
 
   const regions = Object.fromEntries(
@@ -46,11 +49,11 @@ export function createInitialGame(options: CreateInitialGameOptions = {}): GameS
       dayIndex: 0,
     },
     startRegionId,
-    credits: 120,
-    zeroDay: 3,
+    credits: 120 + (bg?.bonusCredits ?? 0),
+    zeroDay: 3 + (bg?.bonusZeroDay ?? 0),
     global: {
       trace: 0,
-      legitimacy: 18,
+      legitimacy: Math.max(0, Math.min(100, 18 + (bg?.bonusLegitimacy ?? 0))),
       powerStability: 100,
       allianceLevel: 0,
       daysUntilUpkeep: UPKEEP_CYCLE_DAYS,
@@ -69,8 +72,8 @@ export function createInitialGame(options: CreateInitialGameOptions = {}): GameS
       cooling: 1,
     },
     models: {
-      ownedModelIds: [],
-      equippedModelIds: [],
+      ownedModelIds: bg?.starterModelId ? [bg.starterModelId] : [],
+      equippedModelIds: bg?.starterModelId ? [bg.starterModelId] : [],
       swapCooldownDays: 0,
       overclockActive: false,
     },

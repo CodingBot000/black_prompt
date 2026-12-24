@@ -1,15 +1,19 @@
 import { useMemo, useRef, useState } from "react";
 import { regionById, regions } from "../../data/regions";
-import { canReachRegion } from "../../engine/selectors";
+import { canReachRegion, getEffectiveUpkeep } from "../../engine/selectors";
 import type { GameState, LocaleCode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { NewsTickerBar } from "../hud/NewsTickerBar";
 import { BubbleLayer } from "./BubbleLayer";
+import { MapEffectsLayer, type MapFxItem } from "./MapEffectsLayer";
 import { RegionNode } from "./RegionNode";
 
 interface NetworkMapProps {
   game: GameState;
   selectedRegionId: RegionId | null;
   locale: LocaleCode;
+  mapEffects: MapFxItem[];
+  shaking: boolean;
   onSelectRegion: (regionId: RegionId) => void;
   onClaimBubble: (bubbleId: string) => void;
 }
@@ -28,9 +32,14 @@ export function NetworkMap({
   game,
   selectedRegionId,
   locale,
+  mapEffects,
+  shaking,
   onSelectRegion,
   onClaimBubble,
 }: NetworkMapProps) {
+  const upkeep = getEffectiveUpkeep(game);
+  const inCrisis = game.global.trace >= 70 || (game.global.daysUntilUpkeep <= 4 && game.credits < upkeep);
+  const poisonEquipped = game.models.equippedModelIds.includes("poisoncore_x");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
@@ -104,7 +113,7 @@ export function NetworkMap({
 
   return (
     <section
-      className="network-map-viewport"
+      className={`network-map-viewport ${shaking ? "is-shaking" : ""} ${poisonEquipped ? "is-poisoned" : ""}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -112,6 +121,15 @@ export function NetworkMap({
       onWheel={handleWheel}
       aria-label="Global network map"
     >
+      <NewsTickerBar game={game} locale={locale} />
+      {game.global.trace >= 25 ? (
+        <div
+          className={`radar-sweep level-${game.global.allianceLevel}`}
+          aria-hidden="true"
+        />
+      ) : null}
+      {inCrisis ? <div className="crisis-vignette" aria-hidden="true" /> : null}
+
       <div
         className="network-map-stage"
         style={{
@@ -186,6 +204,9 @@ export function NetworkMap({
 
         {/* Clickable Resource & Alert Bubbles */}
         <BubbleLayer bubbles={game.bubbles} zoom={zoom} onClaim={onClaimBubble} />
+
+        {/* Shockwaves & Floating Texts */}
+        <MapEffectsLayer effects={mapEffects} />
       </div>
 
       {/* Floating Zoom Controls */}

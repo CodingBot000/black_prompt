@@ -14,6 +14,7 @@ import { EventLogPanel } from "./components/panels/EventLogPanel";
 import { GlobalStatusPanel } from "./components/panels/GlobalStatusPanel";
 import { HardwarePanel } from "./components/panels/HardwarePanel";
 import { NodeDetailPanel } from "./components/panels/NodeDetailPanel";
+import type { HackerBackgroundId } from "./data/backgrounds";
 import type { GuideHighlightTarget } from "./data/guideSteps";
 import { tutorialSteps } from "./data/tutorialSteps";
 import type { RegionId, SideTab } from "./engine/types";
@@ -84,9 +85,9 @@ export function App() {
     };
   }, [game, ui, controller]);
 
-  const handleStartNewGame = (regionId: RegionId) => {
+  const handleStartNewGame = (regionId: RegionId, backgroundId: HackerBackgroundId) => {
     void requestGameFullscreen(false);
-    controller.startNewGame(regionId);
+    controller.startNewGame(regionId, backgroundId);
   };
 
   const handleOpenHeist = (regionId: RegionId) => {
@@ -123,6 +124,8 @@ export function App() {
             game={game}
             selectedRegionId={ui.selectedRegionId}
             locale={ui.locale}
+            mapEffects={controller.mapEffects}
+            shaking={controller.shaking}
             onSelectRegion={controller.selectRegion}
             onClaimBubble={controller.handleClaimBubble}
           />

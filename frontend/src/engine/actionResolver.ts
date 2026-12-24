@@ -74,7 +74,13 @@ export function executeBreach(game: GameState, regionId: RegionId): ResolverResu
   };
 }
 
-export function executeHeist(game: GameState, regionId: RegionId, tier: HeistTier): ResolverResult {
+export function executeHeist(
+  game: GameState,
+  regionId: RegionId,
+  tier: HeistTier,
+  creditsMult = 1,
+  traceMult = 1,
+): ResolverResult {
   const op = operationById.heist;
   const st = game.regions[regionId];
   const def = regionById[regionId];
@@ -87,10 +93,14 @@ export function executeHeist(game: GameState, regionId: RegionId, tier: HeistTie
   }
 
   const est = estimateHeist(game, regionId, tier);
+  const actualCredits = Math.round(est.credits * creditsMult);
+  const actualTrace = Number((est.traceAdd * traceMult).toFixed(1));
+  const actualLocalTrace = Math.round(actualTrace * 1.9);
+
   let next = cloneGameState(game);
   const region = next.regions[regionId];
-  next.credits += est.credits;
-  next.global.trace = clamp(next.global.trace + est.traceAdd, 0, 100);
+  next.credits += actualCredits;
+  next.global.trace = clamp(next.global.trace + actualTrace, 0, 100);
   next.global.powerStability = clamp(
     next.global.powerStability - (tier === "vault" ? 4.5 : tier === "bold" ? 2 : 0.6),
     0,
@@ -101,20 +111,20 @@ export function executeHeist(game: GameState, regionId: RegionId, tier: HeistTie
   }
   next.global.totalHeists += 1;
 
-  region.localTrace = clamp(region.localTrace + est.localTraceAdd, 0, 100);
+  region.localTrace = clamp(region.localTrace + actualLocalTrace, 0, 100);
   region.heistCooldownDays = getScaledCooldown(next, op.cooldownDays + (tier === "vault" ? 3 : 0));
 
   next = appendLog(next, "log.op.heist.title", "log.op.heist.body", tier === "vault" ? "warning" : "success", {
     regionName: def.nameKey,
-    credits: est.credits,
-    trace: est.traceAdd,
+    credits: actualCredits,
+    trace: actualTrace,
   });
 
   return {
     state: next,
     success: true,
     sound: "heist",
-    toast: { text: `탈취 +₵${est.credits} / 추적 +${est.traceAdd}%`, tone: tier === "vault" ? "warning" : "success" },
+    toast: { text: `탈취 +₵${actualCredits} / 추적 +${actualTrace}%`, tone: tier === "vault" ? "warning" : "success" },
   };
 }
 
