@@ -62,7 +62,7 @@ export const ko = {
   "ui.saved": "저장되었습니다.",
   "ui.loadFailed": "저장 데이터를 찾을 수 없습니다.",
 
-  "tab.node": "노드",
+  "tab.node": "거점",
   "tab.market": "블랙마켓",
   "tab.hardware": "장비",
   "tab.log": "로그",
@@ -77,9 +77,9 @@ export const ko = {
   "hud.vram": "VRAM",
   "hud.alliance": "AI 동맹",
 
-  "stat.infiltration": "침투",
+  "stat.infiltration": "침투율",
   "stat.localTrace": "지역 추적",
-  "stat.defense": "방어",
+  "stat.defense": "방어력",
   "stat.public": "여론 노출",
   "stat.heistYield": "탈취 배율",
   "stat.dumpBonus": "폭로 파급",

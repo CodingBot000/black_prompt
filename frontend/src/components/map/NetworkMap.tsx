@@ -222,6 +222,14 @@ export function NetworkMap({
         </button>
       </div>
 
+      {/* Subtle ring color legend */}
+      <div className="map-legend" aria-hidden="true">
+        <span><i className="dot is-idle" />미침투</span>
+        <span><i className="dot is-cyan" />침투중</span>
+        <span><i className="dot is-green" />장악(50%+)</span>
+        <span><i className="dot is-red" />망분리</span>
+      </div>
+
       {/* Subtle status overlay when alliance escalates */}
       {game.global.allianceLevel >= 2 ? (
         <div className={`map-alert-banner level-${game.global.allianceLevel}`}>

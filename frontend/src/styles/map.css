@@ -113,8 +113,8 @@
 }
 
 .node-ring {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -131,9 +131,15 @@
   background: #0a0f18;
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
+}
+
+.node-core.is-zero {
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .region-node.is-selected .node-ring {
@@ -297,6 +303,68 @@
   align-items: center;
   gap: 2px;
 }
+
+.alert-bubble-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.alert-bang {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 0.95;
+}
+
+.upkeep-pill {
+  gap: 3px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.upkeep-pill .zeroday-stack {
+  font-size: 7px;
+  color: var(--text-secondary);
+}
+
+/* Subtle bottom-right ring color legend */
+.map-legend {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(7, 10, 15, 0.78);
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  font-size: 9px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.map-legend .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.map-legend .dot.is-idle { background: rgba(148, 163, 184, 0.6); }
+.map-legend .dot.is-cyan { background: var(--accent-cyan); }
+.map-legend .dot.is-green { background: var(--accent-green); }
+.map-legend .dot.is-red { background: var(--accent-red); }
 
 @keyframes bubblePopIn {
   from {

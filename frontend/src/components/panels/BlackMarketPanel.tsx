@@ -29,14 +29,14 @@ export function BlackMarketPanel({
       <div className="vram-box">
         <div className="metric-row">
           <span>
-            VRAM <strong className="mono">{used} / {hw.effectiveVramMaxGB} GB</strong>
+            VRAM(모델 메모리) <strong className="mono">{used} / {hw.effectiveVramMaxGB} GB</strong>
           </span>
           <button
             type="button"
             className={`chip-btn ${game.models.overclockActive ? "is-amber" : ""}`}
             onClick={onToggleOverclock}
           >
-            {game.models.overclockActive ? t("ui.overclockOn", {}, locale) : t("ui.overclockOff", {}, locale)}
+            {game.models.overclockActive ? "과부하 +25% ON" : "과부하 +25% OFF"}
           </button>
         </div>
         <ProgressBar

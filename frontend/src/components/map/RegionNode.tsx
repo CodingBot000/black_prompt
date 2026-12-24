@@ -61,7 +61,7 @@ export function RegionNode({
       aria-label={`${t(region.nameKey, {}, locale)} ${infPct}%`}
     >
       <span className="node-ring">
-        <span className="node-core mono">{infPct > 0 ? `${infPct}` : "·"}</span>
+        <span className={`node-core mono ${infPct === 0 ? "is-zero" : ""}`}>{infPct}%</span>
       </span>
       <span className="node-label">
         <span className="node-role">{t(region.badgeKey, {}, locale)}</span>

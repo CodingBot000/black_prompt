@@ -43,13 +43,16 @@ export function TopHudBar({ game, ui, onToggleRun, onToggleSpeed, onOpenHelp }: 
       </div>
 
       <div className="hud-group hud-stats">
-        <div className="hud-pill is-amber">
-          <span className="pill-lbl">₵</span>
-          <span className="pill-val mono">{Math.floor(game.credits)}</span>
+        <div className="hud-pill is-amber" title="보유 자금">
+          <span className="pill-lbl">자금</span>
+          <span className="pill-val mono">₵{Math.floor(game.credits)}</span>
         </div>
-        <div className={`hud-pill ${upkeepUrgent ? "is-red is-pulse" : ""}`}>
-          <span className="pill-lbl">D-{game.global.daysUntilUpkeep}</span>
-          <span className="pill-val mono">-{upkeep}</span>
+        <div className={`hud-pill upkeep-pill ${upkeepUrgent ? "is-red is-pulse" : ""}`} title="다음 유지비 납부일 및 금액">
+          <span className="zeroday-stack pill-lbl">
+            <span>유지비</span>
+            <span>D-{game.global.daysUntilUpkeep}</span>
+          </span>
+          <span className="pill-val mono">-₵{upkeep}</span>
         </div>
         <div className="hud-pill is-cyan zeroday-pill" title="Zero Day 취약점">
           <ZeroDayIcon size={12} />
@@ -59,18 +62,18 @@ export function TopHudBar({ game, ui, onToggleRun, onToggleSpeed, onOpenHelp }: 
           </span>
           <span className="pill-val mono">{game.zeroDay}</span>
         </div>
-        <div className={`hud-pill ${traceDanger ? "is-red is-pulse" : "is-red-soft"}`}>
+        <div className={`hud-pill ${traceDanger ? "is-red is-pulse" : "is-red-soft"}`} title="글로벌 추적도 (100% 도달 시 체포)">
           <span className="pill-lbl">{t("hud.trace", {}, ui.locale)}</span>
           <span className="pill-val mono">{Math.round(game.global.trace)}%</span>
         </div>
-        <div className="hud-pill is-green">
+        <div className="hud-pill is-green" title="시민 지지율 (75%+ 해방 승리 조건)">
           <span className="pill-lbl">{t("hud.legitimacy", {}, ui.locale)}</span>
           <span className="pill-val mono">{Math.round(game.global.legitimacy)}%</span>
         </div>
-        <div className={`hud-pill ${game.models.overclockActive ? "is-violet" : ""}`}>
+        <div className={`hud-pill ${game.models.overclockActive ? "is-violet" : ""}`} title="AI 모델 장착 메모리 (사용/최대 GB)">
           <span className="pill-lbl">VRAM</span>
           <span className="pill-val mono">
-            {vramUsed}/{hw.effectiveVramMaxGB}
+            {vramUsed}/{hw.effectiveVramMaxGB}G
           </span>
         </div>
       </div>

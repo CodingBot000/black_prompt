@@ -47,7 +47,13 @@ export function BubbleLayer({ bubbles, zoom, onClaim }: BubbleLayerProps) {
                   </span>
                 </span>
               ) : (
-                "!"
+                <span className="alert-bubble-content">
+                  <span className="alert-bang">!</span>
+                  <span className="zeroday-stack">
+                    <span>추적</span>
+                    <span>차단</span>
+                  </span>
+                </span>
               )}
             </span>
           </button>

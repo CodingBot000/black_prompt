@@ -82,7 +82,7 @@ export function NodeDetailPanel({
 
         <div className="metric-row">
           <span>{t("stat.defense", {}, locale)}</span>
-          <span className="mono">{Math.round(st.defense)}</span>
+          <span className="mono">{Math.round(st.defense)} / 100</span>
         </div>
         <ProgressBar value={st.defense} tone="violet" compact />
       </div>
@@ -96,7 +96,7 @@ export function NodeDetailPanel({
         </span>
         <span>
           {t("stat.passive", {}, locale)}{" "}
-          <strong className="mono">+₵{((st.infiltration / 100) * def.passiveCredits).toFixed(1)}</strong>
+          <strong className="mono">+₵{((st.infiltration / 100) * def.passiveCredits).toFixed(1)}/일</strong>
         </span>
       </div>
 
@@ -110,7 +110,7 @@ export function NodeDetailPanel({
           <span className="op-name">{t(breachOp.nameKey, {}, locale)}</span>
           <span className="op-cost mono">
             {st.breachCooldownDays > 0
-              ? `${st.breachCooldownDays}d`
+              ? `${st.breachCooldownDays}일 대기`
               : !reachable
                 ? t("ui.unreachable", {}, locale)
                 : (
@@ -130,10 +130,10 @@ export function NodeDetailPanel({
           <span className="op-name">{t("op.heist.name", {}, locale)}</span>
           <span className="op-cost mono">
             {st.heistCooldownDays > 0
-              ? `${st.heistCooldownDays}d`
+              ? `${st.heistCooldownDays}일 대기`
               : st.infiltration < 12
-                ? "12%+"
-                : `×${def.heistYield.toFixed(1)}`}
+                ? "침투 12% 필요"
+                : `무료 · 수익 ×${def.heistYield.toFixed(1)}`}
           </span>
         </button>
 
@@ -146,7 +146,7 @@ export function NodeDetailPanel({
           <span className="op-name">{t(falseFlagOp.nameKey, {}, locale)}</span>
           <span className="op-cost mono">
             {game.global.falseFlagCooldownDays > 0
-              ? `${game.global.falseFlagCooldownDays}d`
+              ? `${game.global.falseFlagCooldownDays}일 대기`
               : (
                 <span className="inline-cost">
                   ₵{falseFlagOp.costCredits} · <ZeroDayIcon size={10} />{falseFlagOp.costZeroDay}
@@ -163,7 +163,11 @@ export function NodeDetailPanel({
         >
           <span className="op-name">{t(dumpOp.nameKey, {}, locale)}</span>
           <span className="op-cost mono">
-            {st.dumpCooldownDays > 0 ? `${st.dumpCooldownDays}d` : st.infiltration < 15 ? "15%+" : `₵${dumpOp.costCredits}`}
+            {st.dumpCooldownDays > 0
+              ? `${st.dumpCooldownDays}일 대기`
+              : st.infiltration < 15
+                ? "침투 15% 필요"
+                : `₵${dumpOp.costCredits}`}
           </span>
         </button>
       </div>
