@@ -3,6 +3,7 @@ import { getHardwareModifiers, getModelCost, getVramUsed } from "../../engine/se
 import type { GameState, LocaleCode } from "../../engine/types";
 import { t } from "../../locales/i18n";
 import { ProgressBar } from "../common/ProgressBar";
+import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface BlackMarketPanelProps {
   game: GameState;
@@ -102,9 +103,13 @@ export function BlackMarketPanel({
                     onClick={() => onBuyModel(model.id)}
                   >
                     {t("ui.buy", {}, locale)}{" "}
-                    <span className="mono">
+                    <span className="mono inline-cost">
                       ₵{cost?.credits}
-                      {(cost?.zeroDay ?? 0) > 0 ? ` · ${cost?.zeroDay}D` : ""}
+                      {(cost?.zeroDay ?? 0) > 0 ? (
+                        <>
+                          {" "}· <ZeroDayIcon size={10} />{cost?.zeroDay}
+                        </>
+                      ) : null}
                     </span>
                   </button>
                 )}

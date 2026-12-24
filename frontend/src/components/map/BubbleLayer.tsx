@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { ActiveBubble } from "../../engine/types";
+import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface BubbleLayerProps {
   bubbles: ActiveBubble[];
@@ -21,9 +22,6 @@ export function BubbleLayer({ bubbles, zoom, onClaim }: BubbleLayerProps) {
           "--life-pct": `${lifePct}%`,
         } as CSSProperties;
 
-        const label =
-          bubble.kind === "credits" ? `₵${bubble.value}` : bubble.kind === "zeroDay" ? "0D" : "!";
-
         return (
           <button
             key={bubble.id}
@@ -35,9 +33,23 @@ export function BubbleLayer({ bubbles, zoom, onClaim }: BubbleLayerProps) {
               e.stopPropagation();
               onClaim(bubble.id);
             }}
-            aria-label={bubble.kind === "credits" ? `Credits ${bubble.value}` : bubble.kind === "zeroDay" ? "Zero-Day" : "Alert"}
+            aria-label={bubble.kind === "credits" ? `Credits ${bubble.value}` : bubble.kind === "zeroDay" ? "Zero Day" : "Alert"}
           >
-            <span className="bubble-inner mono">{label}</span>
+            <span className="bubble-inner mono">
+              {bubble.kind === "credits" ? (
+                `₵${bubble.value}`
+              ) : bubble.kind === "zeroDay" ? (
+                <span className="zeroday-bubble-content">
+                  <ZeroDayIcon size={13} />
+                  <span className="zeroday-stack">
+                    <span>Zero</span>
+                    <span>Day</span>
+                  </span>
+                </span>
+              ) : (
+                "!"
+              )}
+            </span>
           </button>
         );
       })}

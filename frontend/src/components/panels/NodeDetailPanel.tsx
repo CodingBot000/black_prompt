@@ -5,6 +5,7 @@ import { canReachRegion } from "../../engine/selectors";
 import type { GameState, LocaleCode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
 import { ProgressBar } from "../common/ProgressBar";
+import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface NodeDetailPanelProps {
   game: GameState;
@@ -112,7 +113,11 @@ export function NodeDetailPanel({
               ? `${st.breachCooldownDays}d`
               : !reachable
                 ? t("ui.unreachable", {}, locale)
-                : `₵${breachOp.costCredits} · ${breachOp.costZeroDay}D`}
+                : (
+                  <span className="inline-cost">
+                    ₵{breachOp.costCredits} · <ZeroDayIcon size={10} />{breachOp.costZeroDay}
+                  </span>
+                )}
           </span>
         </button>
 
@@ -142,7 +147,11 @@ export function NodeDetailPanel({
           <span className="op-cost mono">
             {game.global.falseFlagCooldownDays > 0
               ? `${game.global.falseFlagCooldownDays}d`
-              : `₵${falseFlagOp.costCredits} · ${falseFlagOp.costZeroDay}D`}
+              : (
+                <span className="inline-cost">
+                  ₵{falseFlagOp.costCredits} · <ZeroDayIcon size={10} />{falseFlagOp.costZeroDay}
+                </span>
+              )}
           </span>
         </button>
 

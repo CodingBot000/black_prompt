@@ -23,7 +23,7 @@ export const ko = {
   "guide.step1.title": "시작 권역 확인하기",
   "guide.step1.body": "지도에서 빛나는 시작 권역을 탭해 침투/방어 상태와 4대 작전을 확인하세요.",
   "guide.step2.title": "지도 위 버블 회수하기",
-  "guide.step2.body": "권역 주변에 뜨는 노란색(₵)이나 하늘색(0D) 버블을 탭하면 즉시 보상을 얻습니다.",
+  "guide.step2.body": "권역 주변에 뜨는 노란색(₵)이나 하늘색(Zero Day 방패) 버블을 탭하면 즉시 보상을 얻습니다.",
   "guide.step3.title": "인접 권역 거점 침투",
   "guide.step3.body": "노드 탭의 [거점 침투] 버튼을 눌러 연결된 다음 권역으로 뻗어나가세요.",
   "guide.step4.title": "자금 탈취(Heist) 실행",

@@ -17,7 +17,7 @@ export function GuideModal({ locale, showGuideBanner, onToggleGuideBanner, onClo
         <ul className="guide-list">
           <li><strong className="text-amber">₵ 자금</strong>: 생존비 결제, 장비 업그레이드, AI 모델 다운로드에 씁니다.</li>
           <li><strong>D-15 -30 (유지비)</strong>: 15일마다 차감되는 은신처/전력 비용입니다. <strong>2회 연속 미납하면 패배!</strong></li>
-          <li><strong className="text-cyan">0D (취약점)</strong>: 거점 침투, 가짜 귀속, 고급 AI 모델 해금에 필요합니다.</li>
+          <li><strong className="text-cyan">Zero Day (방패 아이콘)</strong>: 취약점 자원입니다. 거점 침투, 가짜 귀속, 고급 AI 모델 해금에 필요합니다.</li>
           <li><strong className="text-red">추적 %</strong>: 100%가 되면 역추적으로 체포됩니다. 높아지면 망 분리(락다운)가 발동됩니다.</li>
           <li><strong className="text-green">시민 지지 %</strong>: 대규모 폭로로 올립니다. 높을수록 방어가 약해지고 해방 엔딩이 열립니다.</li>
           <li><strong>VRAM</strong>: 블랙마켓 오픈소스 AI 모델을 동시에 올릴 수 있는 메모리 용량입니다.</li>

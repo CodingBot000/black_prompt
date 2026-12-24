@@ -2,6 +2,7 @@ import { formatKoreanDate } from "../../engine/date";
 import { getEffectiveUpkeep, getHardwareModifiers, getVramUsed } from "../../engine/selectors";
 import type { GameState, UiState } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface TopHudBarProps {
   game: GameState;
@@ -50,8 +51,12 @@ export function TopHudBar({ game, ui, onToggleRun, onToggleSpeed, onOpenHelp }: 
           <span className="pill-lbl">D-{game.global.daysUntilUpkeep}</span>
           <span className="pill-val mono">-{upkeep}</span>
         </div>
-        <div className="hud-pill is-cyan">
-          <span className="pill-lbl">0D</span>
+        <div className="hud-pill is-cyan zeroday-pill" title="Zero Day 취약점">
+          <ZeroDayIcon size={12} />
+          <span className="zeroday-stack pill-lbl">
+            <span>Zero</span>
+            <span>Day</span>
+          </span>
           <span className="pill-val mono">{game.zeroDay}</span>
         </div>
         <div className={`hud-pill ${traceDanger ? "is-red is-pulse" : "is-red-soft"}`}>

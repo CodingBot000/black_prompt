@@ -2,6 +2,7 @@ import { hardwareList } from "../../data/hardware";
 import { getHardwareCost, getHardwareModifiers } from "../../engine/selectors";
 import type { GameState, HardwareKey, LocaleCode } from "../../engine/types";
 import { t } from "../../locales/i18n";
+import { ZeroDayIcon } from "../common/ZeroDayIcon";
 
 interface HardwarePanelProps {
   game: GameState;
@@ -56,9 +57,13 @@ export function HardwarePanel({ game, locale, onUpgrade }: HardwarePanelProps) {
                     onClick={() => onUpgrade(def.key)}
                   >
                     {t("ui.upgrade", {}, locale)}{" "}
-                    <span className="mono">
+                    <span className="mono inline-cost">
                       ₵{cost.credits}
-                      {cost.zeroDay > 0 ? ` · ${cost.zeroDay}D` : ""}
+                      {cost.zeroDay > 0 ? (
+                        <>
+                          {" "}· <ZeroDayIcon size={10} />{cost.zeroDay}
+                        </>
+                      ) : null}
                     </span>
                   </button>
                 ) : (

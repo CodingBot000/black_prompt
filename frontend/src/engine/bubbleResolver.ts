@@ -152,7 +152,7 @@ export function claimBubble(game: GameState, bubbleId: string): ResolverResult {
       state: next,
       success: true,
       sound: "pop",
-      toast: { text: `+${target.value} 0-Day`, tone: "info" },
+      toast: { text: `+${target.value} Zero Day`, tone: "info" },
     };
   }
 
