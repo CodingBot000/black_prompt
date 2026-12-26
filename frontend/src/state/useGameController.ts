@@ -13,6 +13,7 @@ import type {
   GameState,
   HardwareKey,
   HeistTier,
+  MapMode,
   ModalId,
   RegionId,
   ResolverResult,
@@ -23,6 +24,15 @@ import type {
 import { t } from "../locales/i18n";
 import { loadGameState, saveGameState } from "./persistence";
 import { useAudioFeedback } from "./useAudioFeedback";
+
+function loadPreferredMapMode(): MapMode {
+  try {
+    const saved = localStorage.getItem("black_prompt_map_mode");
+    return saved === "2d" || saved === "3d" ? saved : "3d";
+  } catch {
+    return "3d";
+  }
+}
 
 function createInitialUi(startRegionId: RegionId, showNewGameModal: boolean): UiState {
   return {
@@ -36,6 +46,7 @@ function createInitialUi(startRegionId: RegionId, showNewGameModal: boolean): Ui
     speed: 1,
     muted: false,
     showGuideBanner: true,
+    mapMode: loadPreferredMapMode(),
     locale: "ko",
   };
 }
@@ -343,6 +354,15 @@ export function useGameController() {
     setUi((prev) => ({ ...prev, showGuideBanner: !prev.showGuideBanner }));
   }, []);
 
+  const setMapMode = useCallback((mode: MapMode) => {
+    try {
+      localStorage.setItem("black_prompt_map_mode", mode);
+    } catch {
+      // ignore storage errors
+    }
+    setUi((prev) => ({ ...prev, mapMode: mode }));
+  }, []);
+
   const startTutorial = useCallback(() => {
     setGuideProgress({
       hasSelectedNode: false,
@@ -435,6 +455,7 @@ export function useGameController() {
     toggleMuted,
     toggleAutoResume,
     toggleGuideBanner,
+    setMapMode,
     tickDay,
     tickBubbleTime,
     handleClaimBubble,

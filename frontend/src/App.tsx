@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { ToastStack } from "./components/common/ToastStack";
 import { TutorialOverlay } from "./components/guide/TutorialOverlay";
 import { TopHudBar } from "./components/hud/TopHudBar";
+import { CyberMap3D } from "./components/map/CyberMap3D";
 import { NetworkMap } from "./components/map/NetworkMap";
 import { EndingModal } from "./components/modals/EndingModal";
 import { EventChoiceModal } from "./components/modals/EventChoiceModal";
@@ -120,15 +121,31 @@ export function App() {
 
       <main className="workspace-main">
         <div className="map-column">
-          <NetworkMap
-            game={game}
-            selectedRegionId={ui.selectedRegionId}
-            locale={ui.locale}
-            mapEffects={controller.mapEffects}
-            shaking={controller.shaking}
-            onSelectRegion={controller.selectRegion}
-            onClaimBubble={controller.handleClaimBubble}
-          />
+          {ui.mapMode === "3d" ? (
+            <CyberMap3D
+              game={game}
+              selectedRegionId={ui.selectedRegionId}
+              locale={ui.locale}
+              mapEffects={controller.mapEffects}
+              shaking={controller.shaking}
+              mapMode={ui.mapMode}
+              onChangeMapMode={controller.setMapMode}
+              onSelectRegion={controller.selectRegion}
+              onClaimBubble={controller.handleClaimBubble}
+            />
+          ) : (
+            <NetworkMap
+              game={game}
+              selectedRegionId={ui.selectedRegionId}
+              locale={ui.locale}
+              mapEffects={controller.mapEffects}
+              shaking={controller.shaking}
+              mapMode={ui.mapMode}
+              onChangeMapMode={controller.setMapMode}
+              onSelectRegion={controller.selectRegion}
+              onClaimBubble={controller.handleClaimBubble}
+            />
+          )}
           <button
             type="button"
             className="drawer-toggle-btn"

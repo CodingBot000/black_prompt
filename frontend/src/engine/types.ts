@@ -37,6 +37,8 @@ export type BubbleKind = "credits" | "zeroDay" | "alert";
 
 export type LocaleCode = "ko" | "en";
 
+export type MapMode = "2d" | "3d";
+
 export type EndingId =
   | "collapse_victory"
   | "liberation_victory"
@@ -315,6 +317,7 @@ export interface UiState {
   speed: 1 | 2;
   muted: boolean;
   showGuideBanner: boolean;
+  mapMode: MapMode;
   locale: LocaleCode;
 }
 

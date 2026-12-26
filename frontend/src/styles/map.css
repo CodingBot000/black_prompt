@@ -397,6 +397,99 @@
   }
 }
 
+/* 2D / 3D Mode Switcher */
+.map-mode-toggle {
+  position: absolute;
+  top: 32px;
+  left: 10px;
+  z-index: 16;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(8, 15, 28, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  backdrop-filter: blur(8px);
+}
+
+.map-mode-toggle button {
+  min-width: 38px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.map-mode-toggle button.is-active {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.85), rgba(56, 189, 248, 0.95));
+  color: #03101d;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+/* 3D Cyber Hologram Map */
+.cyber-3d-viewport {
+  background: #040812;
+}
+
+.cyber-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cyber-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(56, 189, 248, 0.03) 3px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+}
+
+.cyber-3d-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.cyber-3d-overlay .region-node,
+.cyber-3d-overlay .map-bubble {
+  pointer-events: auto;
+}
+
+.cyber-3d-fx {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(7, 13, 24, 0.9);
+  border: 1px solid currentColor;
+  text-shadow: 0 0 8px currentColor;
+  animation: floatUpFade 1100ms ease-out forwards;
+}
+
+.cyber-3d-fx.tone-cyan { color: var(--accent-cyan); }
+.cyber-3d-fx.tone-green { color: var(--accent-green); }
+.cyber-3d-fx.tone-amber { color: var(--accent-amber); }
+.cyber-3d-fx.tone-red { color: var(--accent-red); }
+.cyber-3d-fx.tone-violet { color: var(--accent-violet); }
+
 /* Map controls */
 .map-zoom-controls {
   position: absolute;

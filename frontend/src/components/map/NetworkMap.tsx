@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { regionById, regions } from "../../data/regions";
 import { canReachRegion, getEffectiveUpkeep } from "../../engine/selectors";
-import type { GameState, LocaleCode, RegionId } from "../../engine/types";
+import type { GameState, LocaleCode, MapMode, RegionId } from "../../engine/types";
 import { t } from "../../locales/i18n";
 import { NewsTickerBar } from "../hud/NewsTickerBar";
 import { BubbleLayer } from "./BubbleLayer";
@@ -14,6 +14,8 @@ interface NetworkMapProps {
   locale: LocaleCode;
   mapEffects: MapFxItem[];
   shaking: boolean;
+  mapMode: MapMode;
+  onChangeMapMode: (mode: MapMode) => void;
   onSelectRegion: (regionId: RegionId) => void;
   onClaimBubble: (bubbleId: string) => void;
 }
@@ -39,6 +41,8 @@ export function NetworkMap({
   locale,
   mapEffects,
   shaking,
+  mapMode,
+  onChangeMapMode,
   onSelectRegion,
   onClaimBubble,
 }: NetworkMapProps) {
@@ -244,6 +248,24 @@ export function NetworkMap({
 
         {/* Shockwaves & Floating Texts */}
         <MapEffectsLayer effects={mapEffects} />
+      </div>
+
+      {/* 2D / 3D Mode Switcher */}
+      <div className="map-mode-toggle" onPointerDown={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className={mapMode === "2d" ? "is-active" : ""}
+          onClick={() => onChangeMapMode("2d")}
+        >
+          2D
+        </button>
+        <button
+          type="button"
+          className={mapMode === "3d" ? "is-active" : ""}
+          onClick={() => onChangeMapMode("3d")}
+        >
+          3D
+        </button>
       </div>
 
       {/* Floating Zoom Controls */}
